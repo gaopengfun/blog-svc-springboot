@@ -1,0 +1,47 @@
+package com.genesis.blog.service.impl;
+
+import com.genesis.blog.service.ArticleService;
+import com.genesis.blog.service.mappers.ArticleMapper;
+import com.genesis.blog.service.model.Article;
+import org.springframework.stereotype.Service;
+
+import javax.annotation.Resource;
+import java.util.List;
+
+@Service("articleService")
+public class ArticleServiceImpl implements ArticleService {
+
+    @Resource
+    ArticleMapper articleMapper;
+
+    @Override
+    public List<Article> get(String status) {
+        return articleMapper.getArticle(status);
+    }
+
+    @Override
+    public Article getById(Long id) {
+        return articleMapper.getArticleById(id);
+    }
+
+    @Override
+    public Long add(Article article) {
+        return articleMapper.insertArticle(article);
+    }
+
+    @Override
+    public void edit(Article article) {
+        articleMapper.updateArticle(article);
+    }
+
+    @Override
+    public void del(Long id) {
+        articleMapper.delArticle(id);
+    }
+
+    @Override
+    public void addReview(Long id) {
+        articleMapper.updateArticleReview(id);
+    }
+
+}

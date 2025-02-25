@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<redis>
+    <serverlist>
+        <server name="userinfo" role="master" cluster="sentinel"
+                password="${password}"
+                address="${sentinels}" set="${instanceSetName}"
+                maxActive="50" maxIdle="10" testOnBorrow="false">
+            <keylist>
+                <key name="test方法" type="string" value="test:demo:{str}"/>
+            </keylist>
+        </server>
+    </serverlist>
+</redis>

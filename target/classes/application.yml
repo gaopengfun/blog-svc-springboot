@@ -1,0 +1,42 @@
+server:
+  max-http-header-size: 8KB
+  port: 9898
+  servlet:
+    ### 虚拟目录不能和DUBBO LOGBACK中应用名一样，否则会调用链存在问题
+    context-path: /api-blog
+  tomcat:
+    accept-count: 5000
+    connection-timeout: 60000
+    protocol: org.apache.coyote.http11.Http11NioProtocol
+    uri-encoding: utf-8
+    threads:
+      min-spare: 400
+      max: 3000
+    remoteip:
+      protocol-header: x-forwarded-proto
+      remote-ip-header: x-forwarded-for
+
+spring:
+  resources:
+    static-locations: classpath:/static/
+  mvc:
+    servlet:
+      load-on-startup: 0
+    static-path-pattern: /static/**
+  thymeleaf:
+    prefix: classpath:/templates/
+    suffix: ".html"
+
+logging:
+  ### 日志配置，由于要用集中配置修改配置项，所以命名不能用logback.xml，否则会加载错误
+  config: classpath:logback-config.xml
+
+mysql:
+  datasource:
+    driver: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://106.14.116.13:3306/blog?useUnicode=true&characterEncoding=UTF-8
+    username: root
+    password: gdTs83zlh-l&3;L
+
+domain:
+  allow-cross-domains: gaopeng.fun
