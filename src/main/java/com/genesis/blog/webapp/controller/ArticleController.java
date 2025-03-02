@@ -2,6 +2,7 @@ package com.genesis.blog.webapp.controller;
 
 import com.genesis.blog.service.ArticleService;
 import com.genesis.blog.service.model.Article;
+import com.genesis.blog.webapp.consts.AuthorConst;
 import com.genesis.blog.webapp.enums.StatusEnum;
 import com.google.common.collect.Lists;
 import org.slf4j.Logger;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -70,9 +72,9 @@ public class ArticleController {
     public boolean add(Article article) {
         try {
             if (article != null) {
-                String AUTHOR = "Gemperor";
-                article.setAuthor(AUTHOR);
                 article.setReviews(0);
+                article.setCreateTime(new Date());
+                article.setAuthor(AuthorConst.NAME);
                 article.setStatus(StatusEnum.NORMAL.getValue());
                 articleService.add(article);
                 return true;
