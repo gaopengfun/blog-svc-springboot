@@ -57,7 +57,7 @@
             <if test="module != null">`module` = #{module, jdbcType=VARCHAR},</if>
             <if test="status != null">`status` = #{status, jdbcType=VARCHAR},</if>
             <if test="tag != null">`tag` = #{tag, jdbcType=VARCHAR},</if>
-            <if test="reviews >= 0">`reviews` = #{reviews, jdbcType=INTEGER},</if>
+            <if test="reviews != null and reviews >= 0">`reviews` = #{reviews, jdbcType=INTEGER},</if>
         </trim>
         WHERE id = #{id, jdbcType=BIGINT}
     </update>
