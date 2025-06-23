@@ -1,13 +1,9 @@
 package com.genesis.blog.webapp.config;
 
 import com.genesis.blog.webapp.filter.CrossDomainFilter;
-import com.genesis.blog.webapp.filter.TokenFilter;
-import com.genesis.blog.webapp.filter.XSSFilter;
-import com.genesis.blog.webapp.middleware.SessionShareFilter;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.Ordered;
 
 /**
  * 过滤器
@@ -21,20 +17,6 @@ public class FilterConfig {
      * 过滤地址统配符
      */
     private static final String[] URL_PARAMETNER = {"/*"};
-
-    /**
-     * Session共享
-     */
-//    @Bean
-//    public FilterRegistrationBean<SessionShareFilter> sessionShareFilter() {
-//        FilterRegistrationBean<SessionShareFilter> registrationBean = new FilterRegistrationBean<SessionShareFilter>();
-//        registrationBean.setFilter(new SessionShareFilter());
-//        registrationBean.addUrlPatterns(URL_PARAMETNER);
-//        registrationBean.addInitParameter("sessionId", "fun-id");
-//        registrationBean.setName("sessionShare");
-//        registrationBean.setOrder(Ordered.HIGHEST_PRECEDENCE);
-//        return registrationBean;
-//    }
 
     /**
      * 跨域
