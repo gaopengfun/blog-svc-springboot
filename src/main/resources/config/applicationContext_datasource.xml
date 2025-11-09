@@ -27,10 +27,10 @@
         <property name="targetDataSource" ref="blogDataSource"/>
     </bean>
 
-<!--    <bean id="transactionManagerFun2" class="org.springframework.jdbc.datasource.DataSourceTransactionManager">-->
-<!--        <property name="dataSource" ref="dataSourceFun"/>-->
-<!--    </bean>-->
+    <!--    <bean id="transactionManagerFun2" class="org.springframework.jdbc.datasource.DataSourceTransactionManager">-->
+    <!--        <property name="dataSource" ref="dataSourceFun"/>-->
+    <!--    </bean>-->
 
-<!--    <tx:annotation-driven transaction-manager="transactionManagerFun2"/>-->
+    <!--    <tx:annotation-driven transaction-manager="transactionManagerFun2"/>-->
 
 </beans>

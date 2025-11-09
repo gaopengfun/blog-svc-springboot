@@ -22,15 +22,15 @@
 
     <select id="getArticleById" resultType="com.genesis.blog.service.model.Article" parameterType="java.lang.Long">
         SELECT `id`,
-               `author`,
-               `title`,
-               `content`,
-               `module`,
-               `status`,
-               `reviews`,
-               `tag`,
-               `createTime`,
-               `updateTime`
+        `author`,
+        `title`,
+        `content`,
+        `module`,
+        `status`,
+        `reviews`,
+        `tag`,
+        `createTime`,
+        `updateTime`
         FROM article
         WHERE id = #{id, jdbcType=BIGINT}
     </select>
@@ -39,13 +39,13 @@
             keyProperty="id" keyColumn="id">
         INSERT INTO article (`author`, `title`, `content`, `module`, `status`, `tag`, `reviews`, `createTime`)
         VALUES (#{author, jdbcType=VARCHAR},
-                #{title, jdbcType=VARCHAR},
-                #{content, jdbcType=VARCHAR},
-                #{module, jdbcType=VARCHAR},
-                #{status, jdbcType=VARCHAR},
-                #{tag, jdbcType=VARCHAR},
-                #{reviews, jdbcType=INTEGER},
-                #{createTime, jdbcType=TIMESTAMP})
+        #{title, jdbcType=VARCHAR},
+        #{content, jdbcType=VARCHAR},
+        #{module, jdbcType=VARCHAR},
+        #{status, jdbcType=VARCHAR},
+        #{tag, jdbcType=VARCHAR},
+        #{reviews, jdbcType=INTEGER},
+        #{createTime, jdbcType=TIMESTAMP})
     </insert>
 
     <update id="updateArticle" parameterType="com.genesis.blog.service.model.Article">

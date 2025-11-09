@@ -36,8 +36,8 @@
         <property name="sqlSessionFactoryBeanName" value="sessionFactory"/>
     </bean>
 
-<!--    <bean id="transactionManagerFun" class="org.springframework.jdbc.datasource.DataSourceTransactionManager">-->
-<!--        <property name="dataSource" ref="dataSourceFun"/>-->
-<!--    </bean>-->
+    <!--    <bean id="transactionManagerFun" class="org.springframework.jdbc.datasource.DataSourceTransactionManager">-->
+    <!--        <property name="dataSource" ref="dataSourceFun"/>-->
+    <!--    </bean>-->
 
 </beans>
