@@ -1,7 +1,7 @@
 package com.genesis.blog.webapp.controller;
 
 import com.genesis.blog.service.ArticleService;
-import com.genesis.blog.service.model.Article;
+import com.genesis.blog.model.Article;
 import com.genesis.blog.webapp.consts.AuthorConst;
 import com.genesis.blog.webapp.enums.StatusEnum;
 import com.google.common.collect.Lists;

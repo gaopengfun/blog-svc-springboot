@@ -1,4 +1,4 @@
-package com.genesis.blog.service.model;
+package com.genesis.blog.model;
 
 import java.io.Serializable;
 import java.util.Date;

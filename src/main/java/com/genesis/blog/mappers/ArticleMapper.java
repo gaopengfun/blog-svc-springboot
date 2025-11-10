@@ -1,6 +1,6 @@
-package com.genesis.blog.service.mappers;
+package com.genesis.blog.mappers;
 
-import com.genesis.blog.service.model.Article;
+import com.genesis.blog.model.Article;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;

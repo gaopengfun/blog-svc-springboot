@@ -348,6 +348,13 @@
             <artifactId>jsch</artifactId>
             <version>0.1.55</version>
         </dependency>
+
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <version>RELEASE</version>
+            <scope>compile</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -446,7 +453,7 @@
         <profile>
             <id>product</id>
             <properties>
-                <app.mem>4g</app.mem>
+                <app.mem>2g</app.mem>
             </properties>
         </profile>
     </profiles>

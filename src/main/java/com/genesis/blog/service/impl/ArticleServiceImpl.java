@@ -1,8 +1,8 @@
 package com.genesis.blog.service.impl;
 
 import com.genesis.blog.service.ArticleService;
-import com.genesis.blog.service.mappers.ArticleMapper;
-import com.genesis.blog.service.model.Article;
+import com.genesis.blog.mappers.ArticleMapper;
+import com.genesis.blog.model.Article;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;

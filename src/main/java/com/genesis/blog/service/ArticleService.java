@@ -1,6 +1,6 @@
 package com.genesis.blog.service;
 
-import com.genesis.blog.service.model.Article;
+import com.genesis.blog.model.Article;
 
 import java.util.List;
 

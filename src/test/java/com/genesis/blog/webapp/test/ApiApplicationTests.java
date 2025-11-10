@@ -2,7 +2,7 @@ package com.genesis.blog.webapp.test;
 
 import com.alibaba.fastjson.JSON;
 import com.genesis.blog.service.ArticleService;
-import com.genesis.blog.service.model.Article;
+import com.genesis.blog.model.Article;
 import com.genesis.blog.webapp.utils.SftpUtil;
 import org.junit.Test;
 import org.junit.runner.RunWith;
