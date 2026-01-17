@@ -27,7 +27,8 @@ public class UploadController {
 
     private static final Logger logger = LoggerFactory.getLogger(UploadController.class);
 
-    private static final String IMG_FORMAT_NAME = "yyyyMMdd-HHmmss-SSS";
+    private static final String IMG_NAME = "yyyyMMdd-HHmmss-SSS";
+    private static final String IMG_NAME_WITHOUT_LINE = "yyyyMMddHHmmssSSS";
 
     private static final String PIC_JPG = "image/jpeg";
     private static final String PIC_P_JPG = "image/pjpeg";
@@ -79,7 +80,7 @@ public class UploadController {
             return new FileUploadResult("1003", "图片大小不得超过10M");
         }
 
-        DateFormat df = new SimpleDateFormat(IMG_FORMAT_NAME);
+        DateFormat df = new SimpleDateFormat(IMG_NAME_WITHOUT_LINE);
         String fileName = df.format(new Date()) + expandedName;
         String url = null;
         try {

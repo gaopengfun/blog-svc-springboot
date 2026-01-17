@@ -13,6 +13,8 @@ public interface ArticleMapper {
 
     List<Article> getArticle(String status);
 
+    List<Article> getArticleSimple(String status);
+
     Article getArticleById(Long id);
 
     Long insertArticle(Article article);

@@ -8,6 +8,8 @@ public interface ArticleService {
 
     List<Article> get(String status);
 
+    List<Article> getSimple(String status);
+
     Article getById(Long id);
 
     Long add(Article article);

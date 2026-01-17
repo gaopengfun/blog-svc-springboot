@@ -33,6 +33,23 @@ public class ArticleController {
 
     /**
      * 获取文章列表
+     *  content 为 null
+     *
+     * @return List<Article>
+     */
+    @RequestMapping(value = "/getSimple", method = RequestMethod.GET)
+    public List<Article> getSimple(String status) {
+        List<Article> articles = Lists.newArrayList();
+        try {
+            articles = articleService.getSimple(status);
+        } catch (Exception e) {
+            logger.error(e.getMessage(), e);
+        }
+        return articles;
+    }
+
+    /**
+     * 获取文章列表
      *
      * @return List<Article>
      */

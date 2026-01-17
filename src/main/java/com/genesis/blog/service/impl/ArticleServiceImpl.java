@@ -20,6 +20,11 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
+    public List<Article> getSimple(String status) {
+        return articleMapper.getArticleSimple(status);
+    }
+
+    @Override
     public Article getById(Long id) {
         return articleMapper.getArticleById(id);
     }

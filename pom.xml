@@ -453,7 +453,7 @@
         <profile>
             <id>product</id>
             <properties>
-                <app.mem>2g</app.mem>
+                <app.mem>512m</app.mem>
             </properties>
         </profile>
     </profiles>

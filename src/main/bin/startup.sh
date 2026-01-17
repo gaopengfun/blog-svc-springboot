@@ -4,7 +4,7 @@ export JAVA_HOME=$JAVA_HOME8
 export PATH=$JAVA_HOME/bin:$PATH
 
 if [ -z "$1" ]; then
-	echo "请在参数中指定进程Id文件的名称！"
+	echo "请在参数中指定进程id文件的名称！"
 	exit 1
 fi
 
@@ -24,5 +24,5 @@ java -Xms${app.mem} -Xmx${app.mem} -classpath "$CLASSPATH" $APPNAME start >/dev/
 
 echo $! > "./${project.artifactId}-$1.pid"
 
-echo "started"
+echo "started successfully"
 

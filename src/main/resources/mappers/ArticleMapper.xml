@@ -6,7 +6,26 @@
         SELECT `id`,
         `author`,
         `title`,
+        `summary`,
         `content`,
+        `module`,
+        `status`,
+        `reviews`,
+        `tag`,
+        `createTime`,
+        `updateTime`
+        FROM article
+        <if test="status != null">
+            WHERE `status` = #{status, jdbcType=VARCHAR}
+        </if>
+        ORDER BY `createTime` DESC
+    </select>
+
+    <select id="getArticleSimple" resultType="com.genesis.blog.model.Article" parameterType="java.lang.String">
+        SELECT `id`,
+        `author`,
+        `title`,
+        `summary`,
         `module`,
         `status`,
         `reviews`,
@@ -24,6 +43,7 @@
         SELECT `id`,
         `author`,
         `title`,
+        `summary`,
         `content`,
         `module`,
         `status`,
@@ -37,9 +57,10 @@
 
     <insert id="insertArticle" parameterType="com.genesis.blog.model.Article" useGeneratedKeys="true"
             keyProperty="id" keyColumn="id">
-        INSERT INTO article (`author`, `title`, `content`, `module`, `status`, `tag`, `reviews`, `createTime`)
+        INSERT INTO article (`author`, `title`,`summary`, `content`, `module`, `status`, `tag`, `reviews`, `createTime`)
         VALUES (#{author, jdbcType=VARCHAR},
         #{title, jdbcType=VARCHAR},
+        #{summary, jdbcType=VARCHAR},
         #{content, jdbcType=VARCHAR},
         #{module, jdbcType=VARCHAR},
         #{status, jdbcType=VARCHAR},
@@ -53,6 +74,7 @@
         <trim prefix="set" suffixOverrides=",">
             <if test="author != null">`author` = #{author, jdbcType=VARCHAR},</if>
             <if test="title != null">`title` = #{title, jdbcType=VARCHAR},</if>
+            <if test="summary != null">`title` = #{summary, jdbcType=VARCHAR},</if>
             <if test="content != null">`content` = #{content, jdbcType=VARCHAR},</if>
             <if test="module != null">`module` = #{module, jdbcType=VARCHAR},</if>
             <if test="status != null">`status` = #{status, jdbcType=VARCHAR},</if>
