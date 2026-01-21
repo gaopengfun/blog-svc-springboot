@@ -74,7 +74,7 @@
         <trim prefix="set" suffixOverrides=",">
             <if test="author != null">`author` = #{author, jdbcType=VARCHAR},</if>
             <if test="title != null">`title` = #{title, jdbcType=VARCHAR},</if>
-            <if test="summary != null">`title` = #{summary, jdbcType=VARCHAR},</if>
+            <if test="summary != null">`summary` = #{summary, jdbcType=VARCHAR},</if>
             <if test="content != null">`content` = #{content, jdbcType=VARCHAR},</if>
             <if test="module != null">`module` = #{module, jdbcType=VARCHAR},</if>
             <if test="status != null">`status` = #{status, jdbcType=VARCHAR},</if>
