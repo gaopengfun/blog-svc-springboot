@@ -40,3 +40,13 @@ mysql:
 
 domain:
   allow-cross-domains: gaopeng.fun
+
+translate:
+  internal-token: ""
+  allowed-origins:
+    - "https://gaopeng.fun"
+  tencent:
+    secret-id: ""
+    secret-key: ""
+    region: "ap-beijing"
+    endpoint: "tmt.tencentcloudapi.com"

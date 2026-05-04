@@ -1,7 +1,7 @@
 package com.genesis.blog.webapp.filter;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.genesis.blog.webapp.config.TranslateConfig;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 
@@ -9,6 +9,7 @@ import javax.servlet.*;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.List;
 
 /**
  * 跨域拦截器
@@ -17,17 +18,23 @@ import java.io.IOException;
  */
 public class CrossDomainFilter implements Filter {
 
-    private static final Logger logger = LoggerFactory.getLogger(CrossDomainFilter.class);
+    private final TranslateConfig translateConfig;
+
+    public CrossDomainFilter(TranslateConfig translateConfig) {
+        this.translateConfig = translateConfig;
+    }
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException {
         HttpServletResponse httpServletResponse = (HttpServletResponse) response;
         HttpServletRequest httpServletRequest = (HttpServletRequest) request;
 
-        if (allowedToCROS(httpServletRequest)) {
-            httpServletResponse.setHeader("Access-Control-Allow-Origin", httpServletRequest.getHeader("Origin"));
+        String origin = httpServletRequest.getHeader("Origin");
+        if (allowedToCROS(origin)) {
+            httpServletResponse.setHeader("Access-Control-Allow-Origin", origin);
+            httpServletResponse.setHeader("Vary", "Origin");
             httpServletResponse.setHeader("Access-Control-Max-Age", "1800");
-            httpServletResponse.setHeader("Access-Control-Allow-Headers", "Content-Type, Content-Length, Authorization, Accept, X-Requested-With, Token");
+            httpServletResponse.setHeader("Access-Control-Allow-Headers", "Content-Type, Content-Length, Authorization, Accept, X-Requested-With, Token, X-Internal-Token");
             httpServletResponse.setHeader("Access-Control-Allow-Methods", "POST, GET, OPTIONS");
             httpServletResponse.setHeader("Access-Control-Allow-Credentials", "true");
         }
@@ -51,11 +58,21 @@ public class CrossDomainFilter implements Filter {
     /**
      * 是否允许添加 CROS
      *
-     * @param request HttpServletRequest
+     * @param origin Origin
      * @return Boolean
      */
-    private Boolean allowedToCROS(HttpServletRequest request) {
-        return Boolean.TRUE;
+    private Boolean allowedToCROS(String origin) {
+        if (StringUtils.isBlank(origin)) {
+            return Boolean.FALSE;
+        }
+        if (translateConfig == null) {
+            return Boolean.FALSE;
+        }
+        List<String> allowOrigins = translateConfig.getAllowedOrigins();
+        if (allowOrigins == null || allowOrigins.isEmpty()) {
+            return Boolean.FALSE;
+        }
+        return allowOrigins.contains(origin);
     }
 
 }

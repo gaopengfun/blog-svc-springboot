@@ -13,6 +13,12 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class FilterConfig {
 
+    private final TranslateConfig translateConfig;
+
+    public FilterConfig(TranslateConfig translateConfig) {
+        this.translateConfig = translateConfig;
+    }
+
     /**
      * 过滤地址统配符
      */
@@ -24,7 +30,7 @@ public class FilterConfig {
     @Bean
     public FilterRegistrationBean<CrossDomainFilter> crossDomainFilter() {
         FilterRegistrationBean<CrossDomainFilter> registrationBean = new FilterRegistrationBean<>();
-        registrationBean.setFilter(new CrossDomainFilter());
+        registrationBean.setFilter(new CrossDomainFilter(translateConfig));
         registrationBean.addUrlPatterns(URL_PARAMETNER);
         registrationBean.setName("CrossDomainFilter");
         registrationBean.setOrder(1);
