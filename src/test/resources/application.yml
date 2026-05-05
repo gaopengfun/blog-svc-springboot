@@ -26,8 +26,6 @@ sftp:
 
 translate:
   token: "test-token"
-  allowed-origins:
-    - "http://localhost"
   tencent:
     secret-id: "test-secret-id"
     secret-key: "test-secret-key"

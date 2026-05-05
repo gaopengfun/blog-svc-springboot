@@ -13,7 +13,6 @@ import org.mockito.Mockito;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.Arrays;
 import java.util.Date;
 
 @RunWith(MockitoJUnitRunner.class)
@@ -28,7 +27,6 @@ public class ArticleControllerEditTest {
     public void setUp() {
         TranslateConfig config = new TranslateConfig();
         config.setToken(TOKEN);
-        config.setAllowedOrigins(Arrays.asList("https://gaopeng.fun"));
         TokenAuthenticator authenticator = new TokenAuthenticator(config);
         articleService = Mockito.mock(ArticleService.class);
         controller = new ArticleController();

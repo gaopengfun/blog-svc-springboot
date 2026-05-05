@@ -6,12 +6,7 @@
 
 ### 鉴权
 
-两个接口均需要满足 **双重校验**，任一不通过均会失败：
-
-| 校验层 | 机制 | 失败后果 |
-|--------|------|----------|
-| CORS 白名单 | 请求 `Origin` 必须命中 `translate.allowed-origins` 配置 | 不回写 CORS 响应头，浏览器侧拦截 |
-| 内部 Token | 请求头 `X-Token` 必须等于 `translate.token` | 返回 `401 unauthorized` |
+请求头 `X-Token` 必须等于 `translate.token`，否则返回 `401 unauthorized`。浏览器侧跨域请求另外受应用层 `CrossDomainFilter` 控制：`Origin` 必须命中过滤器内置白名单，否则不会回写 CORS 响应头。
 
 ### 通用响应结构 `TranslateResponse<T>`
 
@@ -179,4 +174,4 @@ curl -X POST http://localhost:9898/api-blog/translate/batch \
 - `TranslateController.translateWord` / `translateBatch` — `src/main/java/com/genesis/blog/webapp/controller/TranslateController.java`
 - 鉴权组件 `TokenAuthenticator` — `src/main/java/com/genesis/blog/webapp/auth/TokenAuthenticator.java`
 - 全局异常处理 `GlobalExceptionHandler` — `src/main/java/com/genesis/blog/webapp/exception/GlobalExceptionHandler.java`
-- 配置项 `translate.allowed-origins` / `translate.token` — `src/main/resources/application.yml`
+- 配置项 `translate.token` — `src/main/resources/application.yml`

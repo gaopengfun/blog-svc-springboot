@@ -18,8 +18,6 @@ public class TranslateConfig {
 
     private String token;
 
-    private List<String> allowedOrigins = new ArrayList<String>();
-
     private Tencent tencent = new Tencent();
 
     public String getToken() {
@@ -28,14 +26,6 @@ public class TranslateConfig {
 
     public void setToken(String token) {
         this.token = token;
-    }
-
-    public List<String> getAllowedOrigins() {
-        return allowedOrigins;
-    }
-
-    public void setAllowedOrigins(List<String> allowedOrigins) {
-        this.allowedOrigins = allowedOrigins;
     }
 
     public Tencent getTencent() {
@@ -51,9 +41,6 @@ public class TranslateConfig {
         List<String> missing = new ArrayList<String>();
         if (StringUtils.isBlank(token)) {
             missing.add("translate.token");
-        }
-        if (allowedOrigins == null || allowedOrigins.isEmpty()) {
-            missing.add("translate.allowed-origins");
         }
         if (tencent == null) {
             missing.add("translate.tencent");

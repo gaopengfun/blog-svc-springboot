@@ -174,21 +174,6 @@ public class TranslateControllerTest {
     }
 
     @Test
-    public void shouldSetVaryOriginWhenOriginIsAllowed() throws Exception {
-        TranslateConfig config = createConfig();
-        CrossDomainFilter filter = new CrossDomainFilter(config);
-        MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setMethod("GET");
-        request.addHeader("Origin", "https://gaopeng.fun");
-        MockHttpServletResponse response = new MockHttpServletResponse();
-
-        filter.doFilter(request, response, new MockFilterChain());
-
-        org.junit.Assert.assertEquals("https://gaopeng.fun", response.getHeader("Access-Control-Allow-Origin"));
-        org.junit.Assert.assertEquals("Origin", response.getHeader("Vary"));
-    }
-
-    @Test
     public void shouldReturnBadRequestWhenBatchContainsNullElement() throws Exception {
         TranslateConfig config = createConfig();
         TencentTranslateService service = Mockito.mock(TencentTranslateService.class);
@@ -274,9 +259,22 @@ public class TranslateControllerTest {
     }
 
     @Test
+    public void shouldSetVaryOriginWhenOriginIsAllowed() throws Exception {
+        CrossDomainFilter filter = new CrossDomainFilter();
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setMethod("GET");
+        request.addHeader("Origin", "https://gaopeng.fun");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, new MockFilterChain());
+
+        org.junit.Assert.assertEquals("https://gaopeng.fun", response.getHeader("Access-Control-Allow-Origin"));
+        org.junit.Assert.assertEquals("Origin", response.getHeader("Vary"));
+    }
+
+    @Test
     public void shouldNotSetCorsHeadersForDisallowedOrigin() throws Exception {
-        TranslateConfig config = createConfig();
-        CrossDomainFilter filter = new CrossDomainFilter(config);
+        CrossDomainFilter filter = new CrossDomainFilter();
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setMethod("OPTIONS");
         request.addHeader("Origin", "https://evil.com");
@@ -292,7 +290,6 @@ public class TranslateControllerTest {
     private TranslateConfig createConfig() {
         TranslateConfig config = new TranslateConfig();
         config.setToken("expected-token");
-        config.setAllowedOrigins(Arrays.asList("https://gaopeng.fun"));
         return config;
     }
 

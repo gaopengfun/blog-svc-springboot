@@ -45,8 +45,6 @@ sftp:
 
 translate:
   token: "872604574303432e95745048f6a10d70"
-  allowed-origins:
-    - "https://gaopeng.fun"
   tencent:
     secret-id: "***REMOVED***"
     secret-key: "***REMOVED***"

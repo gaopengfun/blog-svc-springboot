@@ -57,15 +57,14 @@ java -jar target/api-blog-springboot.jar start
 
 写接口的统一鉴权由 [`TokenAuthenticator`](src/main/java/com/genesis/blog/webapp/auth/TokenAuthenticator.java) + [`GlobalExceptionHandler`](src/main/java/com/genesis/blog/webapp/exception/GlobalExceptionHandler.java) 提供，所有写接口共用同一个 token：
 
-1. `CrossDomainFilter` 按 `translate.allowed-origins` 白名单校验 `Origin`，不在白名单的请求不会回写任何 CORS 响应头。
-2. `/translate/word`、`/translate/batch`、`/article/add|edit|del`、`/upload/image` 强制要求 `X-Token` 请求头与 `translate.token` 完全一致，否则由 `TokenAuthenticator.check` 抛 `UnauthorizedException`，被 `GlobalExceptionHandler` 统一转为 401 + `TranslateResponse` 体。
-3. `GlobalExceptionHandler` 是全局 `@RestControllerAdvice`，会把所有 `@RestController` 抛出的 `IllegalArgumentException` / `HttpMessageNotReadableException` / 其它 `Exception` 统一包装成 `TranslateResponse` 返回（HTTP 400/500）。修改任一 `@RestController` 时注意：抛异常即等于"返回非业务正常体"，前端会收到 `{success,message,data}` 形态而不是原本的裸 `boolean`/`Article`。
+1. `/translate/word`、`/translate/batch`、`/article/add|edit|del`、`/upload/image` 强制要求 `X-Token` 请求头与 `translate.token` 完全一致，否则由 `TokenAuthenticator.check` 抛 `UnauthorizedException`，被 `GlobalExceptionHandler` 统一转为 401 + `TranslateResponse` 体。
+2. `GlobalExceptionHandler` 是全局 `@RestControllerAdvice`，会把所有 `@RestController` 抛出的 `IllegalArgumentException` / `HttpMessageNotReadableException` / 其它 `Exception` 统一包装成 `TranslateResponse` 返回（HTTP 400/500）。修改任一 `@RestController` 时注意：抛异常即等于"返回非业务正常体"，前端会收到 `{success,message,data}` 形态而不是原本的裸 `boolean`/`Article`。
 
-`TranslateConfig` 的 `@PostConstruct validate()` 现在会在以下任一字段缺失时**直接抛 `IllegalStateException` 阻止启动**：`translate.token`、`translate.allowed-origins`、`translate.tencent.{secret-id,secret-key,region}`。新增/调整这些配置时确认本地与部署环境都齐全，否则容器无法起来。
+`TranslateConfig` 的 `@PostConstruct validate()` 会在以下任一字段缺失时**直接抛 `IllegalStateException` 阻止启动**：`translate.token`、`translate.tencent.{secret-id,secret-key,region}`。新增/调整这些配置时确认本地与部署环境都齐全，否则容器无法起来。
 
-### 过滤器注册
+### 过滤器与跨域
 
-`FilterConfig` 只显式注册 `CrossDomainFilter`（order=1）。XSS 防护已不在 Filter 层，而是改为 [`ArticleSanitizer`](src/main/java/com/genesis/blog/webapp/utils/ArticleSanitizer.java)（基于 Jsoup `Whitelist`）在 `ArticleController.add/edit` 入口对 `title/summary/tag/module/content` 做白名单清洗。新增对外写入接口时，如果字段会落库或回显，记得调用 `ArticleSanitizer` 同款处理。
+CORS 由 [`CrossDomainFilter`](src/main/java/com/genesis/blog/webapp/filter/CrossDomainFilter.java) 统一处理（`@Component`，由 Spring Boot 自动注册到所有 URL）。Origin 白名单是过滤器内部的 `private static final List<String> ALLOWED_ORIGINS` 常量，**不依赖 `TranslateConfig` 或任何外部配置类**——调整白名单直接改这个常量即可，避免业务模块感知 CORS 细节。XSS 防护改为 [`ArticleSanitizer`](src/main/java/com/genesis/blog/webapp/utils/ArticleSanitizer.java)（基于 Jsoup `Whitelist`）在 `ArticleController.add/edit` 入口对 `title/summary/tag/module/content` 做白名单清洗。新增对外写入接口时，如果字段会落库或回显，记得调用 `ArticleSanitizer` 同款处理。
 
 ### 图片上传
 
@@ -73,7 +72,7 @@ java -jar target/api-blog-springboot.jar start
 
 ### 已删除文件提示
 
-`src/main/java/com/genesis/blog/webapp/config/CrossDomainConfig.java` 已在 git 中标记删除（跨域逻辑已移到 `FilterConfig` + `CrossDomainFilter`）。新建跨域配置前先检查现有实现，避免重复注册。
+`src/main/java/com/genesis/blog/webapp/config/CrossDomainConfig.java`、`CrossDomainProperties.java`、`FilterConfig.java` 均已在 git 中标记删除——跨域配置和过滤器注册都收敛到了 `CrossDomainFilter` 自身（`@Component` 自注册）。新建跨域相关配置前先确认现有实现，避免再次拆分耦合到业务模块。
 
 ## 测试约定
 
