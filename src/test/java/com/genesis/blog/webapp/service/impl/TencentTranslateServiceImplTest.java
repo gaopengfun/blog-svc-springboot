@@ -68,6 +68,8 @@ public class TencentTranslateServiceImplTest {
     public void shouldReturnItemFailureWhenBatchContainsError() throws Exception {
         TranslateConfig config = new TranslateConfig();
         TencentTranslateServiceImpl service = Mockito.spy(new TencentTranslateServiceImpl(config));
+        // 批量整体失败，触发逐条降级
+        Mockito.doThrow(new RuntimeException("batch upstream error")).when(service).doTranslateBatch(Mockito.anyList());
         Mockito.doReturn("你好").when(service).doTranslate("hello");
         Mockito.doThrow(new RuntimeException("secret upstream detail")).when(service).doTranslate("broken");
 
@@ -80,5 +82,25 @@ public class TencentTranslateServiceImplTest {
         Assert.assertFalse(results.get(1).isSuccess());
         Assert.assertEquals("broken", results.get(1).getWord());
         Assert.assertEquals("translate failed", results.get(1).getMessage());
+    }
+
+    @Test
+    public void shouldReturnBatchResultsWhenBatchSucceeds() throws Exception {
+        TranslateConfig config = new TranslateConfig();
+        TencentTranslateServiceImpl service = Mockito.spy(new TencentTranslateServiceImpl(config));
+        Mockito.doReturn(new String[] {"你好", "世界"})
+                .when(service).doTranslateBatch(Arrays.asList("hello", "world"));
+
+        List<TranslateItemResult> results = service.translateBatch(Arrays.asList("hello", "world"));
+
+        Assert.assertEquals(2, results.size());
+        Assert.assertTrue(results.get(0).isSuccess());
+        Assert.assertEquals("hello", results.get(0).getWord());
+        Assert.assertEquals("你好", results.get(0).getTranslatedText());
+        Assert.assertTrue(results.get(1).isSuccess());
+        Assert.assertEquals("world", results.get(1).getWord());
+        Assert.assertEquals("世界", results.get(1).getTranslatedText());
+        // 批量成功不应触发逐条调用
+        Mockito.verify(service, Mockito.never()).doTranslate(Mockito.anyString());
     }
 }
