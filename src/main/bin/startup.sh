@@ -24,5 +24,5 @@ java -Xms${app.mem} -Xmx${app.mem} -classpath "$CLASSPATH" $APPNAME start >/dev/
 
 echo $! > "./${project.artifactId}-$1.pid"
 
-echo "started successfully"
+echo "started successfully >>>>>>>>>>"
 

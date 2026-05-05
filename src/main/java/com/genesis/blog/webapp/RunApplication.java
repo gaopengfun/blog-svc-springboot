@@ -31,7 +31,6 @@ public class RunApplication {
     public static void main(String[] args) {
         try {
             if (args.length > 0 && "start".equals(args[0])) {
-
                 logger.warn("starting...");
                 SpringApplication.run(RunApplication.class, args);
                 logger.warn("start successfully");

@@ -1,13 +1,9 @@
 package com.genesis.blog.webapp.utils;
 
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.serializer.SerializerFeature;
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.regex.Matcher;
@@ -22,60 +18,12 @@ public class WebUtil {
     /**
      * log
      */
-    private static Logger log = LoggerFactory.getLogger(WebUtil.class);
+    private static Logger logger = LoggerFactory.getLogger(WebUtil.class);
 
     /**
      * sessionkey
      */
     private static final String SESSION_KEY = "SESSION_KEY_CURRENT_USER";
-
-    /**
-     * 设置请求缓存时间
-     *
-     * @param response response
-     * @param time     time
-     */
-    public static void setCacheTime(HttpServletResponse response, int time) {
-        if (time > 0) {
-            response.setHeader("Cache-Control", "max-age=" + time);
-            response.setDateHeader("Expires", System.currentTimeMillis() + time * 1000);
-        }
-    }
-
-    /**
-     * 获取JSON并且设置请求缓存时间
-     *
-     * @param response response
-     * @param callback callback
-     * @param obj      obj
-     * @param time     time
-     * @return JSON
-     */
-    public static String getJSONSetCacheTime(HttpServletResponse response, String callback, Object obj, int time) {
-        response.setCharacterEncoding("UTF-8");
-        response.setContentType("text/html; charset=utf-8");
-        setCacheTime(response, time);
-        String jsonStr;
-        if (StringUtils.isEmpty(callback)) {
-            jsonStr = JSON.toJSONString(obj, SerializerFeature.BrowserCompatible, SerializerFeature.DisableCircularReferenceDetect);
-        } else {
-            jsonStr = callback + "(" + JSON.toJSONString(obj, SerializerFeature.BrowserCompatible, SerializerFeature.DisableCircularReferenceDetect) + ");";
-        }
-        return jsonStr;
-    }
-
-    public static Object getJSONSetCacheTimeObj(HttpServletResponse response, String callback, Object obj, int time) {
-        response.setCharacterEncoding("UTF-8");
-        response.setContentType("text/html; charset=utf-8");
-        setCacheTime(response, time);
-        Object jsonObj;
-        if (StringUtils.isEmpty(callback)) {
-            jsonObj = obj;
-        } else {
-            jsonObj = callback + "(" + obj + ");";
-        }
-        return jsonObj;
-    }
 
     /**
      * 从HttpServletRequest取得客户端真实IP。

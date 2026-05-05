@@ -38,15 +38,12 @@ mysql:
     username: root
     password: gdTs83zlh-l&3;L
 
-domain:
-  allow-cross-domains: gaopeng.fun
-
 translate:
   internal-token: ""
   allowed-origins:
     - "https://gaopeng.fun"
   tencent:
-    secret-id: ""
-    secret-key: ""
+    secret-id: "***REMOVED***"
+    secret-key: "***REMOVED***"
     region: "ap-beijing"
     endpoint: "tmt.tencentcloudapi.com"

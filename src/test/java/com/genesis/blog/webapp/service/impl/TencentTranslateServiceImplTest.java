@@ -1,18 +1,41 @@
 package com.genesis.blog.webapp.service.impl;
 
+import com.alibaba.fastjson.JSON;
 import com.genesis.blog.webapp.config.TranslateConfig;
 import com.genesis.blog.webapp.dtos.TranslateItemResult;
+import com.genesis.blog.webapp.service.TencentTranslateService;
+import com.google.common.collect.Lists;
 import org.junit.Assert;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mockito;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.junit4.SpringRunner;
 
+import javax.annotation.Resource;
 import java.util.Arrays;
 import java.util.List;
 
-@RunWith(MockitoJUnitRunner.class)
+@RunWith(SpringRunner.class)
+@SpringBootTest
 public class TencentTranslateServiceImplTest {
+
+    @Resource
+    TencentTranslateService tencentTranslateService;
+
+    @Test
+    public void translateTest() throws Exception {
+        List<String> wordList = Lists.newArrayList();
+        wordList.add("aunt");
+        wordList.add("daughter");
+        wordList.add("granddaughter");
+        wordList.add("grandson");
+        wordList.add("grandparents");
+        List<TranslateItemResult> resultList = tencentTranslateService.translateBatch(wordList);
+        for (TranslateItemResult result : resultList) {
+            System.out.println(JSON.toJSONString(result));
+        }
+    }
 
     @Test
     public void shouldTranslateWordSuccessfully() throws Exception {
