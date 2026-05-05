@@ -28,8 +28,8 @@ public class TencentTranslateServiceImpl implements TencentTranslateService {
 
     private static final String TRANSLATE_FAILED_MESSAGE = "translate failed";
 
-    /** TextTranslateBatch 单次请求条数上限（保守值，腾讯云官方为 200，留一些余量）。 */
-    private static final int MAX_BATCH_ITEMS = 100;
+    /** translateBatch 单次允许的最大条数；与 TextTranslateBatch 单次请求条数上限保持一致。 */
+    static final int MAX_BATCH_ITEMS = 100;
 
     /** TextTranslateBatch 单次请求总字符上限（腾讯云官方为 6000，预留 1000 字符余量）。 */
     private static final int MAX_BATCH_CHARS = 5000;
@@ -61,6 +61,9 @@ public class TencentTranslateServiceImpl implements TencentTranslateService {
     public List<TranslateItemResult> translateBatch(List<String> words) {
         if (words == null || words.isEmpty()) {
             return Collections.emptyList();
+        }
+        if (words.size() > MAX_BATCH_ITEMS) {
+            throw new IllegalArgumentException("batch size exceeded");
         }
         List<TranslateItemResult> results = new ArrayList<TranslateItemResult>(words.size());
         for (String w : words) {

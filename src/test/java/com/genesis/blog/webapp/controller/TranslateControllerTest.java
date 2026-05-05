@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @RunWith(MockitoJUnitRunner.class)
 public class TranslateControllerTest {
 
-    private static final int MAX_BATCH_SIZE = 50;
+    private static final int MAX_BATCH_SIZE = 200;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -224,10 +224,23 @@ public class TranslateControllerTest {
     }
 
     @Test
-    public void shouldReturnBadRequestWhenBatchItemExceedsMaxLength() throws Exception {
+    public void shouldReplaceOverLengthBatchItemWithEmptyAndCallService() throws Exception {
         TranslateConfig config = createConfig();
         TencentTranslateService service = Mockito.mock(TencentTranslateService.class);
         MockMvc mockMvc = createMockMvc(service, config);
+
+        TranslateItemResult ok = new TranslateItemResult();
+        ok.setWord("hello");
+        ok.setTranslatedText("你好");
+        ok.setSuccess(true);
+
+        TranslateItemResult empty = new TranslateItemResult();
+        empty.setWord("");
+        empty.setTranslatedText("");
+        empty.setSuccess(true);
+
+        Mockito.when(service.translateBatch(Arrays.asList("hello", "")))
+                .thenReturn(Arrays.asList(ok, empty));
 
         String longWord = String.join("", Collections.nCopies(201, "a"));
         TranslateBatchRequest request = new TranslateBatchRequest();
@@ -237,10 +250,12 @@ public class TranslateControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .header("X-Token", "expected-token")
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data[0].word").value("hello"))
+                .andExpect(jsonPath("$.data[1].word").value(""));
 
-        Mockito.verifyNoInteractions(service);
+        Mockito.verify(service).translateBatch(Arrays.asList("hello", ""));
     }
 
     @Test

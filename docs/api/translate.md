@@ -28,8 +28,8 @@
 |------|---------|----------|
 | 401 | `unauthorized` | `X-Token` 缺失或不匹配 |
 | 400 | `invalid request` | 请求体为空、JSON 解析失败、必填字段为空 |
-| 400 | `word too long` | 单个待翻译文本 trim 后长度 > 200 |
-| 400 | `batch size exceeded` | 批量条数 > 50（仅 `/batch`） |
+| 400 | `word too long` | `/word` 单个待翻译文本 trim 后长度 > 200（`/batch` 中超长元素会被静默替换为空串，不返回此错误） |
+| 400 | `batch size exceeded` | 批量条数 > 200（仅 `/batch`） |
 
 ---
 
@@ -120,7 +120,7 @@ curl -X POST http://localhost:9898/api-blog/translate/word \
 
 | 字段 | 类型 | 必填 | 约束 |
 |------|------|------|------|
-| words | string[] | 是 | 非空数组；长度 ≤ 50；每个元素非空白；每个元素 trim 后长度 ≤ 200 |
+| words | string[] | 是 | 非空数组；长度 ≤ 200；每个元素非空白；元素 trim 后长度 > 200 时**不抛错**，会被静默替换为空字符串后照常下发翻译。Controller 在转发到 `TencentTranslateService.translateBatch`（单次上限 100）时会按 100 条一片切分调用并按原序拼接 |
 
 ### 响应
 
@@ -155,7 +155,6 @@ curl -X POST http://localhost:9898/api-blog/translate/word \
 { "success": false, "message": "unauthorized", "data": null }
 { "success": false, "message": "invalid request", "data": null }
 { "success": false, "message": "batch size exceeded", "data": null }
-{ "success": false, "message": "word too long", "data": null }
 ```
 
 ### 调用示例
