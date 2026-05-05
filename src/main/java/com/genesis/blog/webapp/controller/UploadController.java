@@ -1,17 +1,20 @@
 package com.genesis.blog.webapp.controller;
 
+import com.genesis.blog.webapp.auth.TokenAuthenticator;
 import com.genesis.blog.webapp.dtos.FileUploadResult;
 import com.genesis.blog.webapp.utils.SftpUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.util.Assert;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import java.io.ByteArrayInputStream;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -36,17 +39,34 @@ public class UploadController {
     private static final String PIC_X_PNG = "image/x-png";
     private static final String PIC_GIF = "image/gif";
 
+    private static final String EXT_JPG = ".jpg";
+    private static final String EXT_PNG = ".png";
+    private static final String EXT_GIF = ".gif";
+
     private static final int UPLOAD_MAX_SIZE = 10 * 1024 * 1024;
+    private static final int MAGIC_BYTES_LEN = 8;
+
+    private final TokenAuthenticator tokenAuthenticator;
+    private final SftpUtil sftpUtil;
+
+    public UploadController(TokenAuthenticator tokenAuthenticator, SftpUtil sftpUtil) {
+        this.tokenAuthenticator = tokenAuthenticator;
+        this.sftpUtil = sftpUtil;
+    }
 
     /**
      * 图片上传
      *
+     * @param token    X-Token 鉴权头
      * @param file     文件
      * @param response 响应
      * @throws IllegalStateException 异常
      */
     @RequestMapping("/image")
-    public FileUploadResult uploadImg(@RequestParam("file") MultipartFile file, HttpServletResponse response) throws IllegalStateException {
+    public FileUploadResult uploadImg(@RequestHeader(value = TokenAuthenticator.HEADER, required = false) String token,
+                                      @RequestParam("file") MultipartFile file,
+                                      HttpServletResponse response) throws IllegalStateException {
+        tokenAuthenticator.check(token);
 
         Assert.notNull(file, "file must be not null");
 
@@ -57,22 +77,7 @@ public class UploadController {
             return new FileUploadResult("1001", "图片file不合法");
         }
 
-        String expandedName = "";
-        switch (uploadContentType) {
-            case PIC_JPG:
-            case PIC_P_JPG:
-                expandedName = ".jpg";
-                break;
-            case PIC_PNG:
-            case PIC_X_PNG:
-                expandedName = ".png";
-                break;
-            case PIC_GIF:
-                expandedName = ".gif";
-                break;
-            default:
-                break;
-        }
+        String expandedName = pickExtension(uploadContentType);
         if (StringUtils.isEmpty(expandedName)) {
             return new FileUploadResult("1002", "仅支持jpg、png、gif图片格式");
         }
@@ -80,11 +85,23 @@ public class UploadController {
             return new FileUploadResult("1003", "图片大小不得超过10M");
         }
 
+        byte[] content;
+        try {
+            content = file.getBytes();
+        } catch (Exception e) {
+            logger.error("read upload bytes failed", e);
+            return new FileUploadResult("1001", "图片file不合法");
+        }
+        String detectedExt = detectImageExtension(content);
+        if (detectedExt == null || !detectedExt.equals(expandedName)) {
+            return new FileUploadResult("1002", "仅支持jpg、png、gif图片格式");
+        }
+
         DateFormat df = new SimpleDateFormat(IMG_NAME_WITHOUT_LINE);
         String fileName = df.format(new Date()) + expandedName;
         String url = null;
         try {
-            url = SftpUtil.upload(file.getInputStream(), fileName);
+            url = sftpUtil.upload(new ByteArrayInputStream(content), fileName);
         } catch (Exception e) {
             logger.error("FtpUtil upload failed", e);
         }
@@ -93,6 +110,45 @@ public class UploadController {
         }
 
         return new FileUploadResult("200", "操作成功", url);
+    }
+
+    private static String pickExtension(String contentType) {
+        switch (contentType) {
+            case PIC_JPG:
+            case PIC_P_JPG:
+                return EXT_JPG;
+            case PIC_PNG:
+            case PIC_X_PNG:
+                return EXT_PNG;
+            case PIC_GIF:
+                return EXT_GIF;
+            default:
+                return "";
+        }
+    }
+
+    /**
+     * 通过 magic bytes 识别真实图片类型，防止仅靠 Content-Type 伪造。
+     */
+    private static String detectImageExtension(byte[] bytes) {
+        if (bytes == null || bytes.length < MAGIC_BYTES_LEN) {
+            return null;
+        }
+        // JPEG: FF D8 FF
+        if ((bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8 && (bytes[2] & 0xFF) == 0xFF) {
+            return EXT_JPG;
+        }
+        // PNG: 89 50 4E 47 0D 0A 1A 0A
+        if ((bytes[0] & 0xFF) == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47
+                && bytes[4] == 0x0D && bytes[5] == 0x0A && (bytes[6] & 0xFF) == 0x1A && bytes[7] == 0x0A) {
+            return EXT_PNG;
+        }
+        // GIF: 47 49 46 38 (GIF87a / GIF89a)
+        if (bytes[0] == 0x47 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x38
+                && (bytes[4] == 0x37 || bytes[4] == 0x39) && bytes[5] == 0x61) {
+            return EXT_GIF;
+        }
+        return null;
     }
 
 }

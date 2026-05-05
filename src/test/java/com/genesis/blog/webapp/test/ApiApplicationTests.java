@@ -24,6 +24,9 @@ public class ApiApplicationTests {
 	@Resource
 	ArticleService articleService;
 
+	@Resource
+	SftpUtil sftpUtil;
+
 	@Test
 	public void testAdd() {
 		Article articles = new Article();
@@ -92,7 +95,7 @@ public class ApiApplicationTests {
 			}
 
 			try (InputStream inputStream = connection.getInputStream()) {
-				SftpUtil.upload(inputStream, "11111.jpg");
+				sftpUtil.upload(inputStream, "11111.jpg");
 			}
 
 		} catch (IOException e) {
