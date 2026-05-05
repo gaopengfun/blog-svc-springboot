@@ -2,11 +2,11 @@ package com.genesis.blog.webapp.controller;
 
 import com.genesis.blog.service.ArticleService;
 import com.genesis.blog.model.Article;
+import com.genesis.blog.webapp.auth.TokenAuthenticator;
 import com.genesis.blog.webapp.consts.AuthorConst;
 import com.genesis.blog.webapp.enums.StatusEnum;
-import com.google.common.collect.Lists;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.genesis.blog.webapp.utils.ArticleSanitizer;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
@@ -17,143 +17,107 @@ import java.util.List;
 
 /**
  * 博文 controller
+ *
  * @author penggao4
  */
 @RequestMapping("/article")
 @RestController
 public class ArticleController {
 
-    /**
-     * logger
-     */
-    private static final Logger logger = LoggerFactory.getLogger(ArticleController.class);
-
     @Resource
     ArticleService articleService;
 
+    @Resource
+    TokenAuthenticator tokenAuthenticator;
+
     /**
-     * 获取文章列表
-     *  content 为 null
-     *
-     * @return List<Article>
+     * 获取文章列表（不含正文）
      */
     @RequestMapping(value = "/getSimple", method = RequestMethod.GET)
     public List<Article> getSimple(String status) {
-        List<Article> articles = Lists.newArrayList();
-        try {
-            articles = articleService.getSimple(status);
-        } catch (Exception e) {
-            logger.error(e.getMessage(), e);
-        }
-        return articles;
+        return articleService.getSimple(status);
     }
 
     /**
      * 获取文章列表
-     *
-     * @return List<Article>
      */
     @RequestMapping(value = "/get", method = RequestMethod.GET)
     public List<Article> get(String status) {
-        List<Article> articles = Lists.newArrayList();
-        try {
-            articles = articleService.get(status);
-        } catch (Exception e) {
-            logger.error(e.getMessage(), e);
-        }
-        return articles;
+        return articleService.get(status);
     }
 
     /**
-     * 获取文章
-     *
-     * @return List<Article>
+     * 按 ID 获取文章
      */
     @RequestMapping(value = "/getById", method = RequestMethod.GET)
     public Article getById(Long id) {
-        Article article = null;
-        try {
-            article = articleService.getById(id);
-        } catch (Exception e) {
-            logger.error(e.getMessage(), e);
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException("invalid id");
         }
-        return article;
+        return articleService.getById(id);
     }
 
     /**
-     * 新增
-     * @param article article
-     * @return boolean
+     * 新增文章
      */
     @RequestMapping(value = "/add", method = RequestMethod.POST)
-    public boolean add(Article article) {
-        try {
-            if (article != null) {
-                article.setReviews(0);
-                article.setCreateTime(new Date());
-                article.setAuthor(AuthorConst.NAME);
-                article.setStatus(StatusEnum.NORMAL.getValue());
-                articleService.add(article);
-                return true;
-            }
-        } catch (Exception e) {
-            logger.error(e.getMessage(), e);
+    public boolean add(@RequestHeader(value = TokenAuthenticator.HEADER, required = false) String token,
+                       Article article) {
+        tokenAuthenticator.check(token);
+        if (article == null) {
+            throw new IllegalArgumentException("article must not be null");
         }
-        return false;
+        ArticleSanitizer.sanitize(article);
+        article.setReviews(0);
+        article.setCreateTime(new Date());
+        article.setAuthor(AuthorConst.NAME);
+        article.setStatus(StatusEnum.NORMAL.getValue());
+        articleService.add(article);
+        return true;
     }
 
     /**
-     * 编辑修改
-     * @param article article
-     * @return boolean
+     * 编辑文章
      */
     @RequestMapping(value = "/edit", method = RequestMethod.POST)
-    public boolean edit(Article article) {
-        try {
-        if (article != null && article.getId() != null) {
-                articleService.edit(article);
-                return true;
-            }
-        } catch (Exception e) {
-            logger.error(e.getMessage(), e);
+    public boolean edit(@RequestHeader(value = TokenAuthenticator.HEADER, required = false) String token,
+                        Article article) {
+        tokenAuthenticator.check(token);
+        if (article == null || article.getId() == null) {
+            throw new IllegalArgumentException("invalid article");
         }
-        return false;
+        ArticleSanitizer.sanitize(article);
+        // 阻止编辑接口越权改写关键字段：author/createTime 不可改，reviews 通过 /review 接口累加
+        article.setAuthor(null);
+        article.setCreateTime(null);
+        article.setReviews(null);
+        articleService.edit(article);
+        return true;
     }
 
     /**
-     * 更新阅读数
-     * @param id id
-     * @return boolean
+     * 阅读量 +1（公开接口，不鉴权）
      */
     @RequestMapping(value = "/review")
     public boolean review(Long id) {
-        try {
-            if (id > 0) {
-                articleService.addReview(id);
-                return true;
-            }
-        } catch (Exception e) {
-            logger.error(e.getMessage(), e);
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException("invalid id");
         }
-        return false;
+        articleService.addReview(id);
+        return true;
     }
 
     /**
      * 删除文章
-     * @param id id
-     * @return boolean
      */
     @RequestMapping(value = "/del")
-    public boolean del(Long id) {
-        try {
-            if (id > 0) {
-                articleService.del(id);
-                return true;
-            }
-        } catch (Exception e) {
-            logger.error(e.getMessage(), e);
+    public boolean del(@RequestHeader(value = TokenAuthenticator.HEADER, required = false) String token,
+                       Long id) {
+        tokenAuthenticator.check(token);
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException("invalid id");
         }
-        return false;
+        articleService.del(id);
+        return true;
     }
-
 }

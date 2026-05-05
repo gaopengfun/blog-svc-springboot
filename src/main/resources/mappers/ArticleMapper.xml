@@ -72,6 +72,7 @@
     <update id="updateArticle" parameterType="com.genesis.blog.model.Article">
         UPDATE article
         <trim prefix="set" suffixOverrides=",">
+            `updateTime` = NOW(),
             <if test="author != null">`author` = #{author, jdbcType=VARCHAR},</if>
             <if test="title != null">`title` = #{title, jdbcType=VARCHAR},</if>
             <if test="summary != null">`summary` = #{summary, jdbcType=VARCHAR},</if>
