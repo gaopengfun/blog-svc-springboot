@@ -53,22 +53,23 @@ java -jar target/api-blog-springboot.jar start
 
 新增 Mapper：在 `com.genesis.blog.mappers` 下加接口 + 在 `src/main/resources/mappers/` 下加同名 `*Mapper.xml`，无需注册其他配置。
 
-### 翻译模块的安全边界
+### 接口鉴权与安全边界
 
-`TranslateController` 与 `TencentTranslateServiceImpl` 是腾讯云 TMT 的中转层，鉴权通过 **两道独立机制**：
+写接口的统一鉴权由 [`TokenAuthenticator`](src/main/java/com/genesis/blog/webapp/auth/TokenAuthenticator.java) + [`GlobalExceptionHandler`](src/main/java/com/genesis/blog/webapp/exception/GlobalExceptionHandler.java) 提供，所有写接口共用同一个 token：
 
 1. `CrossDomainFilter` 按 `translate.allowed-origins` 白名单校验 `Origin`，不在白名单的请求不会回写任何 CORS 响应头。
-2. `/translate/word`、`/translate/batch` 强制要求 `X-Internal-Token` 请求头与 `translate.internal-token` 完全一致，否则返回 401。
+2. `/translate/word`、`/translate/batch`、`/article/add|edit|del`、`/upload/image` 强制要求 `X-Token` 请求头与 `translate.token` 完全一致，否则由 `TokenAuthenticator.check` 抛 `UnauthorizedException`，被 `GlobalExceptionHandler` 统一转为 401 + `TranslateResponse` 体。
+3. `GlobalExceptionHandler` 是全局 `@RestControllerAdvice`，会把所有 `@RestController` 抛出的 `IllegalArgumentException` / `HttpMessageNotReadableException` / 其它 `Exception` 统一包装成 `TranslateResponse` 返回（HTTP 400/500）。修改任一 `@RestController` 时注意：抛异常即等于"返回非业务正常体"，前端会收到 `{success,message,data}` 形态而不是原本的裸 `boolean`/`Article`。
 
-修改翻译相关接口时务必保留这两层校验；`TranslateConfig` 的 `@PostConstruct validate()` 仅打印 warning，**不会阻止启动**，配置缺失会让接口在运行时全量拒绝。
+`TranslateConfig` 的 `@PostConstruct validate()` 现在会在以下任一字段缺失时**直接抛 `IllegalStateException` 阻止启动**：`translate.token`、`translate.allowed-origins`、`translate.tencent.{secret-id,secret-key,region}`。新增/调整这些配置时确认本地与部署环境都齐全，否则容器无法起来。
 
 ### 过滤器注册
 
-`FilterConfig` 只显式注册 `CrossDomainFilter`（order=1）。`TokenFilter`、`XSSFilter` 在文件中保留为注释模板，启用时取消注释并设置不冲突的 `setOrder`。
+`FilterConfig` 只显式注册 `CrossDomainFilter`（order=1）。XSS 防护已不在 Filter 层，而是改为 [`ArticleSanitizer`](src/main/java/com/genesis/blog/webapp/utils/ArticleSanitizer.java)（基于 Jsoup `Whitelist`）在 `ArticleController.add/edit` 入口对 `title/summary/tag/module/content` 做白名单清洗。新增对外写入接口时，如果字段会落库或回显，记得调用 `ArticleSanitizer` 同款处理。
 
 ### 图片上传
 
-`UploadController` → `SftpUtil`（静态方法 + 静态会话字段）。**`SftpUtil` 中硬编码了线上服务器主机、用户名、密码与目标目录**——改动文件路径或迁移服务器需直接修改该类常量；不要把同样的硬编码扩散到其它工具类中。
+`UploadController` → `SftpUtil`（已重构为 Spring Bean，凭证通过 `@Value` 从 `application.yml` 的 `sftp.{host,username,password}` 注入）。上传流程：`X-Token` 鉴权 → Content-Type 校验 → 读取字节后用 magic bytes 二次识别（防止 Content-Type 伪造）→ 通过 SFTP 写到 `/root/webviews/static/sftp/images`，对外返回 `https://www.gaopeng.fun/static/sftp/images/<filename>`。改路径或迁服务器：直接动 `application.yml` 与 `SftpUtil` 中的 `IMAGE_PATH` / `PREFIX` 常量。
 
 ### 已删除文件提示
 
@@ -76,13 +77,13 @@ java -jar target/api-blog-springboot.jar start
 
 ## 测试约定
 
-- `ApiApplicationTests` 使用 `@SpringBootTest`，会**真实连接生产 MySQL 与 SFTP**（`application.yml` 中的 `mysql.datasource.url` 指向线上 IP）。在本地全量跑测试前注意切换数据源或谨慎选择执行的方法。
-- 翻译相关单测在 `src/test/java/com/genesis/blog/webapp/`，可独立运行不依赖外部资源。
+- `ApiApplicationTests` 使用 `@SpringBootTest`，但 Spring Boot 测试会优先加载 `src/test/resources/application.yml`（已切换至 `localhost` MySQL/SFTP 与占位 token），**不会再连接生产环境**。如果需要在本地跑通这个集成测试，先在本机准备 `blog_test` 库与 SFTP 服务，否则跳过该类。
+- 翻译相关单测（`TencentTranslateServiceImplTest`、`TranslateControllerTest`）以及 `ArticleControllerEditTest`、`ArticleSanitizerTest` 全部使用 Mockito，可独立运行不依赖外部资源。
 - 测试框架是 JUnit 4（`junit:junit:4.13.2` + `surefire-junit47`），不要按 JUnit 5 写注解。
 
 ## 配置敏感信息
 
-`src/main/resources/application.yml` 与 `SftpUtil.java` 中含真实数据库密码、SFTP 密码、腾讯云 SecretId/SecretKey。改这些文件时谨慎处理 diff，**不要将敏感值贴入提交说明、PR 描述或聊天日志**。
+`src/main/resources/application.yml` 中含真实数据库密码、SFTP 密码、腾讯云 SecretId/SecretKey 与 `translate.token`（鉴权用），均已提交到仓库历史。改这些文件时谨慎处理 diff，**不要将敏感值贴入提交说明、PR 描述或聊天日志**；新引入的凭证优先走 `${ENV_VAR:default}` 占位而非硬编码。
 
 ## 提交规范
 

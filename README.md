@@ -51,22 +51,22 @@ java -jar target/api-blog-springboot.jar start
 | GET  | `/article/get?status=` | 获取文章列表（含正文） |
 | GET  | `/article/getSimple?status=` | 获取文章列表（不含正文） |
 | GET  | `/article/getById?id=` | 按 ID 获取文章 |
-| POST | `/article/add` | 新增文章 |
-| POST | `/article/edit` | 编辑文章 |
-| GET  | `/article/review?id=` | 阅读量 +1 |
-| GET  | `/article/del?id=` | 删除文章 |
-| POST | `/upload/image` | 图片上传（jpg/png/gif，≤10MB） |
-| POST | `/translate/word` | 单词翻译（需 `X-Internal-Token` 请求头） |
-| POST | `/translate/batch` | 批量翻译（≤50 条，需 `X-Internal-Token`） |
+| POST | `/article/add` | 新增文章（需 `X-Token` 请求头） |
+| POST | `/article/edit` | 编辑文章（需 `X-Token` 请求头） |
+| GET  | `/article/review?id=` | 阅读量 +1（公开） |
+| GET  | `/article/del?id=` | 删除文章（需 `X-Token` 请求头） |
+| POST | `/upload/image` | 图片上传（jpg/png/gif，≤10MB，需 `X-Token` 请求头） |
+| POST | `/translate/word` | 单词翻译（需 `X-Token` 请求头） |
+| POST | `/translate/batch` | 批量翻译（≤50 条，需 `X-Token`） |
 
-## 翻译接口的鉴权
+## 写接口鉴权
 
-`/translate/*` 双重防护：
+所有写接口（`/article/add|edit|del`、`/upload/image`、`/translate/*`）共用同一套校验：
 
-- 请求来源 `Origin` 必须在 `translate.allowed-origins` 白名单中（CORS 层）。
-- 请求头 `X-Internal-Token` 必须等于 `translate.internal-token`（应用层）。
+- 请求来源 `Origin` 必须在 `translate.allowed-origins` 白名单中（CORS 层，由 `CrossDomainFilter` 处理）。
+- 请求头 `X-Token` 必须等于 `application.yml` 中的 `translate.token`（应用层，由 `TokenAuthenticator` 处理）。
 
-任一缺失即拒绝，且 `application.yml` 中以上两项缺省时所有翻译请求都会被拒绝。
+任一缺失即拒绝。`translate.token` / `translate.allowed-origins` / `translate.tencent.*` 任一缺省时，应用启动阶段会抛 `IllegalStateException` 直接失败。
 
 ## 测试
 
@@ -75,7 +75,7 @@ mvn test                                      # 全量测试
 mvn test -Dtest=TencentTranslateServiceImplTest   # 单个类
 ```
 
-> `ApiApplicationTests` 会连接配置文件中的真实 MySQL 与 SFTP，本地执行前请确认目标环境。
+> `ApiApplicationTests` 默认走 `src/test/resources/application.yml`（`localhost` MySQL + SFTP），本地执行前请确认目标环境已就绪，否则跳过该类。
 
 ## 提交规范
 

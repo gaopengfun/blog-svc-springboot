@@ -8,15 +8,21 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.net.InetAddress;
 
-/**
- * @author rlcai
- */
 @Controller
 public class IndexController {
 
     private static String ipAddress;
     private static final Object LOCKER = new Object();
     private static volatile boolean lockerCheck = false;
+
+    /**
+     * index
+     */
+    @RequestMapping(value = "/", method = RequestMethod.GET)
+    @ResponseBody
+    public String index() {
+        return "api-blog started successfully";
+    }
 
     /**
      * 负载均衡测试页面
@@ -30,7 +36,7 @@ public class IndexController {
             if (StringUtils.isBlank(ipAddress)) {
                 if (!lockerCheck) {
                     synchronized (LOCKER) {
-                        if(!lockerCheck) {
+                        if (!lockerCheck) {
                             InetAddress addr = InetAddress.getLocalHost();
                             ipAddress = addr.getHostAddress();
                         }
