@@ -1,16 +1,12 @@
 package com.genesis.blog.webapp.controller;
 
-import com.genesis.blog.webapp.config.TranslateConfig;
+import com.genesis.blog.webapp.auth.TokenAuthenticator;
 import com.genesis.blog.webapp.dtos.TranslateBatchRequest;
 import com.genesis.blog.webapp.dtos.TranslateItemResult;
 import com.genesis.blog.webapp.dtos.TranslateResponse;
 import com.genesis.blog.webapp.dtos.TranslateWordRequest;
 import com.genesis.blog.webapp.service.TencentTranslateService;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,66 +24,51 @@ public class TranslateController {
 
     private final TencentTranslateService tencentTranslateService;
 
-    private final TranslateConfig translateConfig;
+    private final TokenAuthenticator tokenAuthenticator;
 
-    public TranslateController(TencentTranslateService tencentTranslateService, TranslateConfig translateConfig) {
+    public TranslateController(TencentTranslateService tencentTranslateService, TokenAuthenticator tokenAuthenticator) {
         this.tencentTranslateService = tencentTranslateService;
-        this.translateConfig = translateConfig;
+        this.tokenAuthenticator = tokenAuthenticator;
     }
 
     @RequestMapping(value = "/word", method = RequestMethod.POST)
-    public ResponseEntity<TranslateResponse<TranslateItemResult>> translateWord(
-            @RequestHeader(value = "X-Internal-Token", required = false) String internalToken,
+    public TranslateResponse<TranslateItemResult> translateWord(
+            @RequestHeader(value = TokenAuthenticator.HEADER, required = false) String token,
             @RequestBody(required = false) TranslateWordRequest request) {
-        if (!isAuthorized(internalToken)) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(TranslateResponse.fail("unauthorized"));
-        }
+        tokenAuthenticator.check(token);
 
         if (request == null || StringUtils.isBlank(request.getWord())) {
-            return ResponseEntity.badRequest().body(TranslateResponse.fail("invalid request"));
+            throw new IllegalArgumentException("invalid request");
         }
         String word = request.getWord().trim();
         if (word.length() > MAX_WORD_LENGTH) {
-            return ResponseEntity.badRequest().body(TranslateResponse.fail("word too long"));
+            throw new IllegalArgumentException("word too long");
         }
 
-        TranslateItemResult result = tencentTranslateService.translateWord(word);
-        return ResponseEntity.ok(TranslateResponse.ok(result));
+        return TranslateResponse.ok(tencentTranslateService.translateWord(word));
     }
 
     @RequestMapping(value = "/batch", method = RequestMethod.POST)
-    public ResponseEntity<TranslateResponse<List<TranslateItemResult>>> translateBatch(
-            @RequestHeader(value = "X-Internal-Token", required = false) String internalToken,
+    public TranslateResponse<List<TranslateItemResult>> translateBatch(
+            @RequestHeader(value = TokenAuthenticator.HEADER, required = false) String token,
             @RequestBody(required = false) TranslateBatchRequest request) {
-        if (!isAuthorized(internalToken)) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(TranslateResponse.fail("unauthorized"));
-        }
+        tokenAuthenticator.check(token);
 
         if (request == null || request.getWords() == null || request.getWords().isEmpty()) {
-            return ResponseEntity.badRequest().body(TranslateResponse.fail("invalid request"));
+            throw new IllegalArgumentException("invalid request");
         }
         if (request.getWords().size() > MAX_BATCH_SIZE) {
-            return ResponseEntity.badRequest().body(TranslateResponse.fail("batch size exceeded"));
+            throw new IllegalArgumentException("batch size exceeded");
         }
         for (String word : request.getWords()) {
             if (StringUtils.isBlank(word)) {
-                return ResponseEntity.badRequest().body(TranslateResponse.fail("invalid request"));
+                throw new IllegalArgumentException("invalid request");
             }
             if (word.trim().length() > MAX_WORD_LENGTH) {
-                return ResponseEntity.badRequest().body(TranslateResponse.fail("word too long"));
+                throw new IllegalArgumentException("word too long");
             }
         }
 
-        List<TranslateItemResult> results = tencentTranslateService.translateBatch(request.getWords());
-        return ResponseEntity.ok(TranslateResponse.ok(results));
-    }
-
-    private boolean isAuthorized(String internalToken) {
-        return StringUtils.isNotBlank(internalToken) && StringUtils.equals(internalToken, translateConfig.getInternalToken());
-    }
-
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<TranslateResponse<Object>> handleParseException(HttpMessageNotReadableException e) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(TranslateResponse.fail("invalid request"));
+        return TranslateResponse.ok(tencentTranslateService.translateBatch(request.getWords()));
     }
 }

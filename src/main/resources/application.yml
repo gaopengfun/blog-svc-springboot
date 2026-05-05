@@ -38,8 +38,13 @@ mysql:
     username: root
     password: gdTs83zlh-l&3;L
 
+sftp:
+  host: 106.14.116.13
+  username: root
+  password: gl^p@s#2v0f9y!0
+
 translate:
-  internal-token: ""
+  token: "872604574303432e95745048f6a10d70"
   allowed-origins:
     - "https://gaopeng.fun"
   tencent:

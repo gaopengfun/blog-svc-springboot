@@ -1,0 +1,35 @@
+server:
+  port: 0
+  servlet:
+    context-path: /api-blog
+
+spring:
+  resources:
+    static-locations: classpath:/static/
+  mvc:
+    static-path-pattern: /static/**
+
+logging:
+  config: classpath:logback-config.xml
+
+mysql:
+  datasource:
+    driver: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/blog_test?useUnicode=true&characterEncoding=UTF-8
+    username: test
+    password: test
+
+sftp:
+  host: localhost
+  username: test
+  password: test
+
+translate:
+  token: "test-token"
+  allowed-origins:
+    - "http://localhost"
+  tencent:
+    secret-id: "test-secret-id"
+    secret-key: "test-secret-key"
+    region: "ap-beijing"
+    endpoint: "tmt.tencentcloudapi.com"

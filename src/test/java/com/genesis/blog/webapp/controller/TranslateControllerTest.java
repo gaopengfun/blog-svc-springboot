@@ -1,9 +1,11 @@
 package com.genesis.blog.webapp.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.genesis.blog.webapp.auth.TokenAuthenticator;
 import com.genesis.blog.webapp.config.TranslateConfig;
 import com.genesis.blog.webapp.dtos.TranslateBatchRequest;
 import com.genesis.blog.webapp.dtos.TranslateItemResult;
+import com.genesis.blog.webapp.exception.GlobalExceptionHandler;
 import com.genesis.blog.webapp.filter.CrossDomainFilter;
 import com.genesis.blog.webapp.service.TencentTranslateService;
 import org.junit.Test;
@@ -38,11 +40,11 @@ public class TranslateControllerTest {
         MockMvc mockMvc = createMockMvc(service, config);
 
         TranslateBatchRequest request = new TranslateBatchRequest();
-        request.setWords(Arrays.asList("hello"));
+        request.setWords(Arrays.asList("hello", "dog", "apple", "purple", "computer"));
 
         mockMvc.perform(post("/translate/batch")
                 .contentType(MediaType.APPLICATION_JSON)
-                .header("X-Internal-Token", "wrong-token")
+                .header("X-Token", "wrong-token")
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.success").value(false));
@@ -64,7 +66,7 @@ public class TranslateControllerTest {
 
         mockMvc.perform(post("/translate/word")
                 .contentType(MediaType.APPLICATION_JSON)
-                .header("X-Internal-Token", "expected-token")
+                .header("X-Token", "expected-token")
                 .content("{\"word\":\"hello\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
@@ -80,7 +82,7 @@ public class TranslateControllerTest {
 
         mockMvc.perform(post("/translate/word")
                 .contentType(MediaType.APPLICATION_JSON)
-                .header("X-Internal-Token", "expected-token")
+                .header("X-Token", "expected-token")
                 .content("null"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false));
@@ -96,7 +98,7 @@ public class TranslateControllerTest {
 
         mockMvc.perform(post("/translate/word")
                 .contentType(MediaType.APPLICATION_JSON)
-                .header("X-Internal-Token", "expected-token")
+                .header("X-Token", "expected-token")
                 .content("{\"word\":\"   \"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false));
@@ -112,7 +114,7 @@ public class TranslateControllerTest {
 
         mockMvc.perform(post("/translate/batch")
                 .contentType(MediaType.APPLICATION_JSON)
-                .header("X-Internal-Token", "expected-token")
+                .header("X-Token", "expected-token")
                 .content("{\"words\":[]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false));
@@ -131,7 +133,7 @@ public class TranslateControllerTest {
 
         mockMvc.perform(post("/translate/batch")
                 .contentType(MediaType.APPLICATION_JSON)
-                .header("X-Internal-Token", "expected-token")
+                .header("X-Token", "expected-token")
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false));
@@ -163,7 +165,7 @@ public class TranslateControllerTest {
 
         mockMvc.perform(post("/translate/batch")
                 .contentType(MediaType.APPLICATION_JSON)
-                .header("X-Internal-Token", "expected-token")
+                .header("X-Token", "expected-token")
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
@@ -194,7 +196,7 @@ public class TranslateControllerTest {
 
         mockMvc.perform(post("/translate/batch")
                 .contentType(MediaType.APPLICATION_JSON)
-                .header("X-Internal-Token", "expected-token")
+                .header("X-Token", "expected-token")
                 .content("{\"words\":[\"hello\",null,\"world\"]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false));
@@ -210,7 +212,7 @@ public class TranslateControllerTest {
 
         mockMvc.perform(post("/translate/batch")
                 .contentType(MediaType.APPLICATION_JSON)
-                .header("X-Internal-Token", "expected-token")
+                .header("X-Token", "expected-token")
                 .content("{\"words\":[\"hello\",\"   \",\"world\"]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false));
@@ -228,7 +230,7 @@ public class TranslateControllerTest {
 
         mockMvc.perform(post("/translate/word")
                 .contentType(MediaType.APPLICATION_JSON)
-                .header("X-Internal-Token", "expected-token")
+                .header("X-Token", "expected-token")
                 .content("{\"word\":\"" + longWord + "\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false));
@@ -248,7 +250,7 @@ public class TranslateControllerTest {
 
         mockMvc.perform(post("/translate/batch")
                 .contentType(MediaType.APPLICATION_JSON)
-                .header("X-Internal-Token", "expected-token")
+                .header("X-Token", "expected-token")
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false));
@@ -264,7 +266,7 @@ public class TranslateControllerTest {
 
         mockMvc.perform(post("/translate/word")
                 .contentType(MediaType.APPLICATION_JSON)
-                .header("X-Internal-Token", "expected-token")
+                .header("X-Token", "expected-token")
                 .content("{invalid json"))
                 .andExpect(status().isBadRequest());
 
@@ -289,13 +291,16 @@ public class TranslateControllerTest {
 
     private TranslateConfig createConfig() {
         TranslateConfig config = new TranslateConfig();
-        config.setInternalToken("expected-token");
+        config.setToken("expected-token");
         config.setAllowedOrigins(Arrays.asList("https://gaopeng.fun"));
         return config;
     }
 
     private MockMvc createMockMvc(TencentTranslateService service, TranslateConfig config) {
-        TranslateController controller = new TranslateController(service, config);
-        return MockMvcBuilders.standaloneSetup(controller).build();
+        TokenAuthenticator authenticator = new TokenAuthenticator(config);
+        TranslateController controller = new TranslateController(service, authenticator);
+        return MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
     }
 }

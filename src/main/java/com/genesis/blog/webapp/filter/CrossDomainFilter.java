@@ -34,7 +34,7 @@ public class CrossDomainFilter implements Filter {
             httpServletResponse.setHeader("Access-Control-Allow-Origin", origin);
             httpServletResponse.setHeader("Vary", "Origin");
             httpServletResponse.setHeader("Access-Control-Max-Age", "1800");
-            httpServletResponse.setHeader("Access-Control-Allow-Headers", "Content-Type, Content-Length, Authorization, Accept, X-Requested-With, Token, X-Internal-Token");
+            httpServletResponse.setHeader("Access-Control-Allow-Headers", "Content-Type, Content-Length, Authorization, Accept, X-Requested-With, X-Token");
             httpServletResponse.setHeader("Access-Control-Allow-Methods", "POST, GET, OPTIONS");
             httpServletResponse.setHeader("Access-Control-Allow-Credentials", "true");
         }

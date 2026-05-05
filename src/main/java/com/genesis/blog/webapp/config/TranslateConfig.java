@@ -16,18 +16,18 @@ public class TranslateConfig {
 
     private static final Logger logger = LoggerFactory.getLogger(TranslateConfig.class);
 
-    private String internalToken;
+    private String token;
 
     private List<String> allowedOrigins = new ArrayList<String>();
 
     private Tencent tencent = new Tencent();
 
-    public String getInternalToken() {
-        return internalToken;
+    public String getToken() {
+        return token;
     }
 
-    public void setInternalToken(String internalToken) {
-        this.internalToken = internalToken;
+    public void setToken(String token) {
+        this.token = token;
     }
 
     public List<String> getAllowedOrigins() {
@@ -48,21 +48,30 @@ public class TranslateConfig {
 
     @PostConstruct
     public void validate() {
-        if (StringUtils.isBlank(internalToken)) {
-            logger.warn("translate.internal-token is not configured, translation endpoints will reject all requests");
+        List<String> missing = new ArrayList<String>();
+        if (StringUtils.isBlank(token)) {
+            missing.add("translate.token");
         }
         if (allowedOrigins == null || allowedOrigins.isEmpty()) {
-            logger.warn("translate.allowed-origins is empty, CORS will reject all origins");
+            missing.add("translate.allowed-origins");
         }
         if (tencent == null) {
-            logger.warn("translate.tencent is not configured, translation will fail");
-            return;
+            missing.add("translate.tencent");
+        } else {
+            if (StringUtils.isBlank(tencent.getSecretId())) {
+                missing.add("translate.tencent.secret-id");
+            }
+            if (StringUtils.isBlank(tencent.getSecretKey())) {
+                missing.add("translate.tencent.secret-key");
+            }
+            if (StringUtils.isBlank(tencent.getRegion())) {
+                missing.add("translate.tencent.region");
+            }
         }
-        if (StringUtils.isBlank(tencent.getSecretId()) || StringUtils.isBlank(tencent.getSecretKey())) {
-            logger.warn("translate.tencent credentials incomplete, translation will fail");
-        }
-        if (StringUtils.isBlank(tencent.getRegion())) {
-            logger.warn("translate.tencent.region is not configured, translation will fail");
+        if (!missing.isEmpty()) {
+            String message = "translate config missing required properties: " + StringUtils.join(missing, ", ");
+            logger.error(message);
+            throw new IllegalStateException(message);
         }
     }
 
