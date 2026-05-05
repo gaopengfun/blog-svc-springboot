@@ -64,7 +64,11 @@ java -jar target/api-blog-springboot.jar start
 
 ### 过滤器与跨域
 
-CORS 由 [`CrossDomainFilter`](src/main/java/com/genesis/blog/webapp/filter/CrossDomainFilter.java) 统一处理（`@Component`，由 Spring Boot 自动注册到所有 URL）。Origin 白名单是过滤器内部的 `private static final List<String> ALLOWED_ORIGINS` 常量，**不依赖 `TranslateConfig` 或任何外部配置类**——调整白名单直接改这个常量即可，避免业务模块感知 CORS 细节。XSS 防护改为 [`ArticleSanitizer`](src/main/java/com/genesis/blog/webapp/utils/ArticleSanitizer.java)（基于 Jsoup `Whitelist`）在 `ArticleController.add/edit` 入口对 `title/summary/tag/module/content` 做白名单清洗。新增对外写入接口时，如果字段会落库或回显，记得调用 `ArticleSanitizer` 同款处理。
+CORS 由 [`CrossDomainFilter`](src/main/java/com/genesis/blog/webapp/filter/CrossDomainFilter.java) 统一处理，普通类（**非** `@Component`），通过 [`FilterConfig`](src/main/java/com/genesis/blog/webapp/config/FilterConfig.java) 的 `@Bean FilterRegistrationBean` 注册到 `/*`，order=1。当前实现 `allowedToCROS` 恒返回 `true`——**对所有 Origin 放行**，没有白名单。如果以后要收紧，改 `CrossDomainFilter.allowedToCROS` 即可，不要在外部配置类里加属性，避免业务模块感知 CORS 细节。
+
+> 注意：在 `CrossDomainFilter` 上加回 `@Component`、同时保留 `FilterConfig` 的 `@Bean` 会触发 `BeanDefinitionOverrideException`（同名 bean `crossDomainFilter`）。要么走 `@Component` 自注册并删 `FilterConfig`，要么保留 `FilterConfig` 不要加 `@Component`——二选一。
+
+XSS 防护改为 [`ArticleSanitizer`](src/main/java/com/genesis/blog/webapp/utils/ArticleSanitizer.java)（基于 Jsoup `Whitelist`）在 `ArticleController.add/edit` 入口对 `title/summary/tag/module/content` 做白名单清洗。新增对外写入接口时，如果字段会落库或回显，记得调用 `ArticleSanitizer` 同款处理。
 
 ### 图片上传
 
@@ -72,7 +76,7 @@ CORS 由 [`CrossDomainFilter`](src/main/java/com/genesis/blog/webapp/filter/Cros
 
 ### 已删除文件提示
 
-`src/main/java/com/genesis/blog/webapp/config/CrossDomainConfig.java`、`CrossDomainProperties.java`、`FilterConfig.java` 均已在 git 中标记删除——跨域配置和过滤器注册都收敛到了 `CrossDomainFilter` 自身（`@Component` 自注册）。新建跨域相关配置前先确认现有实现，避免再次拆分耦合到业务模块。
+`src/main/java/com/genesis/blog/webapp/config/CrossDomainConfig.java`、`CrossDomainProperties.java` 均已在 git 中删除——跨域属性不再走外部配置类。`FilterConfig.java` 仍保留，作为 `CrossDomainFilter` 的注册入口。新建跨域相关配置前先确认现有实现，避免再次拆分耦合到业务模块。
 
 ## 测试约定
 

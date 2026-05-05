@@ -8,15 +8,11 @@ import org.springframework.context.annotation.Configuration;
 /**
  * 过滤器
  *
- * @author zzwang
  */
 @Configuration
 public class FilterConfig {
 
-    private final TranslateConfig translateConfig;
-
-    public FilterConfig(TranslateConfig translateConfig) {
-        this.translateConfig = translateConfig;
+    public FilterConfig() {
     }
 
     /**
@@ -30,7 +26,7 @@ public class FilterConfig {
     @Bean
     public FilterRegistrationBean<CrossDomainFilter> crossDomainFilter() {
         FilterRegistrationBean<CrossDomainFilter> registrationBean = new FilterRegistrationBean<>();
-        registrationBean.setFilter(new CrossDomainFilter(translateConfig));
+        registrationBean.setFilter(new CrossDomainFilter());
         registrationBean.addUrlPatterns(URL_PARAMETNER);
         registrationBean.setName("CrossDomainFilter");
         registrationBean.setOrder(1);

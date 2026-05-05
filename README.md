@@ -16,8 +16,8 @@ src/main/java/com/genesis/blog/
 ├── webapp/              # Web 层（启动类、Controller、Filter、Config、DTO）
 │   ├── RunApplication.java
 │   ├── controller/      # Article / Translate / Upload / Index
-│   ├── config/          # TomcatConfig / TranslateConfig
-│   ├── filter/          # CrossDomainFilter（CORS 自注册过滤器）
+│   ├── config/          # TomcatConfig / TranslateConfig / FilterConfig
+│   ├── filter/          # CrossDomainFilter（由 FilterConfig 以 FilterRegistrationBean 注册）
 │   └── service/impl/    # TencentTranslateServiceImpl
 ├── service/             # 领域服务接口与实现（ArticleService）
 ├── mappers/             # MyBatis Mapper 接口
@@ -64,7 +64,7 @@ java -jar target/api-blog-springboot.jar start
 所有写接口（`/article/add|edit|del`、`/upload/image`、`/translate/*`）共用同一套校验：
 
 - 请求头 `X-Token` 必须等于 `application.yml` 中的 `translate.token`（由 `TokenAuthenticator` 处理）。
-- 浏览器侧跨域请求由 `CrossDomainFilter` 校验 `Origin`，命中过滤器内置白名单时才回写 CORS 响应头。
+- 浏览器侧跨域请求由 `CrossDomainFilter`（经 `FilterConfig` 注册）统一处理，当前对所有 `Origin` 放行并回写 CORS 响应头。
 
 `translate.token` / `translate.tencent.*` 任一缺省时，应用启动阶段会抛 `IllegalStateException` 直接失败。
 
