@@ -58,6 +58,24 @@ public class ArticleController {
     }
 
     /**
+     * 阅读量 +1（公开接口，不鉴权）
+     */
+    @RequestMapping(value = "/review")
+    public boolean review(Long id) {
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException("invalid id");
+        }
+        articleService.addReview(id);
+        return true;
+    }
+
+    /*
+      ================================== 此为分割线 ==================================
+      下方接口 需要 鉴权
+      ================================== 此为分割线 ==================================
+     */
+
+    /**
      * 新增文章
      */
     @RequestMapping(value = "/add", method = RequestMethod.POST)
@@ -92,18 +110,6 @@ public class ArticleController {
         article.setCreateTime(null);
         article.setReviews(null);
         articleService.edit(article);
-        return true;
-    }
-
-    /**
-     * 阅读量 +1（公开接口，不鉴权）
-     */
-    @RequestMapping(value = "/review")
-    public boolean review(Long id) {
-        if (id == null || id <= 0) {
-            throw new IllegalArgumentException("invalid id");
-        }
-        articleService.addReview(id);
         return true;
     }
 
