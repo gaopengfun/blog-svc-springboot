@@ -53,6 +53,7 @@ public class SftpUtil {
             JSch jsch = new JSch();
             session = jsch.getSession(username, host, PORT);
             session.setPassword(password);
+            logger.warn("sftp.host: {}", host);
             Properties configTemp = new Properties();
             configTemp.put("StrictHostKeyChecking", "no");
             configTemp.put("PreferredAuthentications", "password");

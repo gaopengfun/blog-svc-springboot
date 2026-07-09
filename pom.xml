@@ -465,15 +465,15 @@
             <properties>
                 <app.mem>512m</app.mem>
             </properties>
-            <activation>
-                <activeByDefault>true</activeByDefault>
-            </activation>
         </profile>
         <profile>
             <id>product</id>
             <properties>
                 <app.mem>512m</app.mem>
             </properties>
+            <activation>
+                <activeByDefault>true</activeByDefault>
+            </activation>
         </profile>
     </profiles>
 
