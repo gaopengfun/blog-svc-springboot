@@ -59,10 +59,10 @@ public class ArticleControllerEditTest {
     }
 
     @Test
-    public void editShouldSanitizeXssBeforeForwarding() {
+    public void editShouldPreservePlainTextAndSanitizeRichContentBeforeForwarding() {
         Article article = new Article();
         article.setId(1L);
-        article.setTitle("<script>alert(1)</script>title");
+        article.setTitle("Java <T> 与字面量 <script>alert(1)</script>");
         article.setContent("<p>hi</p><img src=x onerror=alert(1)>");
 
         controller.edit(TOKEN, article);
@@ -70,7 +70,7 @@ public class ArticleControllerEditTest {
         ArgumentCaptor<Article> captor = ArgumentCaptor.forClass(Article.class);
         Mockito.verify(articleService).edit(captor.capture());
         Article forwarded = captor.getValue();
-        Assert.assertFalse(forwarded.getTitle().toLowerCase().contains("<script"));
+        Assert.assertEquals("Java <T> 与字面量 <script>alert(1)</script>", forwarded.getTitle());
         Assert.assertFalse(forwarded.getContent().toLowerCase().contains("onerror"));
     }
 }

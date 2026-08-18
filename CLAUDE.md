@@ -68,7 +68,9 @@ CORS 由 [`CrossDomainFilter`](src/main/java/com/genesis/blog/webapp/filter/Cros
 
 > 注意：在 `CrossDomainFilter` 上加回 `@Component`、同时保留 `FilterConfig` 的 `@Bean` 会触发 `BeanDefinitionOverrideException`（同名 bean `crossDomainFilter`）。要么走 `@Component` 自注册并删 `FilterConfig`，要么保留 `FilterConfig` 不要加 `@Component`——二选一。
 
-XSS 防护改为 [`ArticleSanitizer`](src/main/java/com/genesis/blog/webapp/utils/ArticleSanitizer.java)（基于 Jsoup `Whitelist`）在 `ArticleController.add/edit` 入口对 `title/summary/tag/module/content` 做白名单清洗。新增对外写入接口时，如果字段会落库或回显，记得调用 `ArticleSanitizer` 同款处理。
+文章持久化边界由 [`ArticleSanitizer`](src/main/java/com/genesis/blog/webapp/utils/ArticleSanitizer.java) 统一处理：`title/summary/tag/module` 按纯文本原样存储并由前端文本插值转义，`content` 基于 Jsoup `Safelist` 做标签、属性、URL 协议以及编辑器属性值清洗。`ArticleController.add/edit` 均在写入前调用；新增文章写入口时必须复用同一处理。
+
+旧版纯文本清洗曾把比较符写成 HTML 实体并吞掉形似标签的技术文本。部署本修复前按 [`docs/operations/article-plain-text-migration.md`](docs/operations/article-plain-text-migration.md) 审计存量数据；不要在请求链路或启动流程中自动 HTML decode。
 
 ### 图片上传
 
