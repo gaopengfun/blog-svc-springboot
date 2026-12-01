@@ -56,6 +56,22 @@ public class ArticleControllerEditTest {
         Assert.assertNull("author must not be editable via /edit", forwarded.getAuthor());
         Assert.assertNull("createTime must not be editable via /edit", forwarded.getCreateTime());
         Assert.assertNull("reviews must not be editable via /edit", forwarded.getReviews());
+        // updateTime 必须与 createTime 一样由 Java 写入，不能依赖 DB 默认值（两者时区假定不一致会差 14h）
+        Assert.assertNotNull("updateTime must be stamped on edit", forwarded.getUpdateTime());
+    }
+
+    @Test
+    public void addShouldStampCreateAndUpdateTimeTogether() {
+        Article article = new Article();
+        article.setTitle("t");
+
+        controller.add(TOKEN, article);
+
+        ArgumentCaptor<Article> captor = ArgumentCaptor.forClass(Article.class);
+        Mockito.verify(articleService).add(captor.capture());
+        Article forwarded = captor.getValue();
+        Assert.assertNotNull(forwarded.getCreateTime());
+        Assert.assertEquals(forwarded.getCreateTime(), forwarded.getUpdateTime());
     }
 
     @Test

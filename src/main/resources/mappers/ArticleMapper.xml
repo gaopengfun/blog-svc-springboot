@@ -57,7 +57,7 @@
 
     <insert id="insertArticle" parameterType="com.genesis.blog.model.Article" useGeneratedKeys="true"
             keyProperty="id" keyColumn="id">
-        INSERT INTO article (`author`, `title`,`summary`, `content`, `module`, `status`, `tag`, `reviews`, `createTime`)
+        INSERT INTO article (`author`, `title`,`summary`, `content`, `module`, `status`, `tag`, `reviews`, `createTime`, `updateTime`)
         VALUES (#{author, jdbcType=VARCHAR},
         #{title, jdbcType=VARCHAR},
         #{summary, jdbcType=VARCHAR},
@@ -66,13 +66,14 @@
         #{status, jdbcType=VARCHAR},
         #{tag, jdbcType=VARCHAR},
         #{reviews, jdbcType=INTEGER},
-        #{createTime, jdbcType=TIMESTAMP})
+        #{createTime, jdbcType=TIMESTAMP},
+        #{updateTime, jdbcType=TIMESTAMP})
     </insert>
 
     <update id="updateArticle" parameterType="com.genesis.blog.model.Article">
         UPDATE article
         <trim prefix="set" suffixOverrides=",">
-            `updateTime` = NOW(),
+            `updateTime` = #{updateTime, jdbcType=TIMESTAMP},
             <if test="author != null">`author` = #{author, jdbcType=VARCHAR},</if>
             <if test="title != null">`title` = #{title, jdbcType=VARCHAR},</if>
             <if test="summary != null">`summary` = #{summary, jdbcType=VARCHAR},</if>

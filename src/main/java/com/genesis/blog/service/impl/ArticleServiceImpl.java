@@ -6,6 +6,7 @@ import com.genesis.blog.model.Article;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.util.Date;
 import java.util.List;
 
 @Service("articleService")
@@ -31,11 +32,17 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Override
     public Long add(Article article) {
+        if (article.getUpdateTime() == null) {
+            article.setUpdateTime(new Date());
+        }
         return articleMapper.insertArticle(article);
     }
 
     @Override
     public void edit(Article article) {
+        if (article.getUpdateTime() == null) {
+            article.setUpdateTime(new Date());
+        }
         articleMapper.updateArticle(article);
     }
 

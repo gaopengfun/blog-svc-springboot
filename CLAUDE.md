@@ -72,6 +72,10 @@ CORS 由 [`CrossDomainFilter`](src/main/java/com/genesis/blog/webapp/filter/Cros
 
 旧版纯文本清洗曾把比较符写成 HTML 实体并吞掉形似标签的技术文本。部署本修复前按 [`docs/operations/article-plain-text-migration.md`](docs/operations/article-plain-text-migration.md) 审计存量数据；不要在请求链路或启动流程中自动 HTML decode。
 
+### 文章时间字段
+
+`createTime` 与 `updateTime` 都由 Java 写入（`ArticleController.add/edit`），mapper 不再用 `NOW()` 或依赖列的 `ON UPDATE CURRENT_TIMESTAMP`。原因：生产 JVM 的 JDBC 时区假定与 MySQL 会话时区不一致，混用会让两个字段相差整 14 小时；详见根目录 `docs/blog-system-architecture.md` 的已知风险。
+
 ### 图片上传
 
 `UploadController` → `SftpUtil`（已重构为 Spring Bean，凭证通过 `@Value` 从 `application.yml` 的 `sftp.{host,username,password}` 注入）。上传流程：`X-Token` 鉴权 → Content-Type 校验 → 读取字节后用 magic bytes 二次识别（防止 Content-Type 伪造）→ 通过 SFTP 写到 `/root/webviews/static/sftp/images`，对外返回 `https://www.gaopeng.fun/static/sftp/images/<filename>`。改路径或迁服务器：直接动 `application.yml` 与 `SftpUtil` 中的 `IMAGE_PATH` / `PREFIX` 常量。

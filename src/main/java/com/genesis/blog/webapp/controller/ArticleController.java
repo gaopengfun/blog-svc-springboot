@@ -87,7 +87,11 @@ public class ArticleController {
         }
         ArticleSanitizer.sanitize(article);
         article.setReviews(0);
-        article.setCreateTime(new Date());
+        // createTime 与 updateTime 必须同源（都由 Java 写入）：DB 默认值与 Java 写入
+        // 走的是不同的时区假定，混用会出现两者相差整时区偏移的问题
+        Date now = new Date();
+        article.setCreateTime(now);
+        article.setUpdateTime(now);
         article.setAuthor(AuthorConst.NAME);
         article.setStatus(StatusEnum.NORMAL.getValue());
         articleService.add(article);
@@ -109,6 +113,8 @@ public class ArticleController {
         article.setAuthor(null);
         article.setCreateTime(null);
         article.setReviews(null);
+        // 与 createTime 同源：不用 SQL 的 NOW()/ON UPDATE，避免 DB 与 Java 的时区假定不一致
+        article.setUpdateTime(new Date());
         articleService.edit(article);
         return true;
     }
