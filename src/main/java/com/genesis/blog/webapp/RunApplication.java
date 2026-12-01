@@ -37,6 +37,8 @@ public class RunApplication {
             }
         } catch (Throwable e) {
             logger.error(e.getMessage(), e);
+            // 启动失败必须以非 0 退出，否则启动脚本/容器会把一个已死的进程当成启动成功
+            System.exit(1);
         }
     }
 
