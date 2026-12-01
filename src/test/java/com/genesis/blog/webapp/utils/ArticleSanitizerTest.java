@@ -224,6 +224,22 @@ public class ArticleSanitizerTest {
     }
 
     @Test
+    public void shouldStripInvalidTableSpans() {
+        String cleaned = ArticleSanitizer.sanitizeContent(
+                "<table><tbody><tr>"
+                        + "<td colspan=\"999999999999999999999\">x</td>"
+                        + "<td rowspan=\"-1\">y</td>"
+                        + "<td colspan=\"6\" rowspan=\"3\">z</td>"
+                        + "</tr></tbody></table>");
+
+        // Safelist 只校验属性名，colspan/rowspan 的值必须单独校验
+        Assert.assertFalse(cleaned, cleaned.contains("999999999999999999999"));
+        Assert.assertFalse(cleaned, cleaned.contains("rowspan=\"-1\""));
+        Assert.assertTrue(cleaned, cleaned.contains("colspan=\"6\""));
+        Assert.assertTrue(cleaned, cleaned.contains("rowspan=\"3\""));
+    }
+
+    @Test
     public void shouldStripMismatchedColumnWidths() {
         String cleaned = ArticleSanitizer.sanitizeContent(
                 "<table><tbody><tr>"

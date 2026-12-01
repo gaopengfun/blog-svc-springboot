@@ -162,6 +162,11 @@ public final class ArticleSanitizer {
                 div.removeAttr("data-cols");
             }
         }
+        // Safelist 只校验属性名，colspan/rowspan 的值必须单独限制为正整数
+        for (Element cell : body.select("td[colspan], th[colspan], td[rowspan], th[rowspan]")) {
+            removeInvalidSpan(cell, "colspan");
+            removeInvalidSpan(cell, "rowspan");
+        }
         for (Element cell : body.select("td[colwidth], th[colwidth]")) {
             if (!hasValidColumnWidths(cell)) {
                 cell.removeAttr("colwidth");
@@ -175,6 +180,12 @@ public final class ArticleSanitizer {
      * <p>普通单元格默认 colspan=1；合并单元格的 colwidth 项数必须与 colspan 相同。
      * 不对数组项数写死上限，因为表格可以从工具栏的初始列数继续增加列。
      */
+    private static void removeInvalidSpan(Element cell, String attribute) {
+        if (cell.hasAttr(attribute) && !TABLE_SPAN.matcher(cell.attr(attribute)).matches()) {
+            cell.removeAttr(attribute);
+        }
+    }
+
     private static boolean hasValidColumnWidths(Element cell) {
         String[] widths = cell.attr("colwidth").split(",", -1);
         int colspan = 1;
