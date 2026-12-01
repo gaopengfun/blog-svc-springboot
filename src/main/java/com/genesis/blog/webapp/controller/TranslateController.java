@@ -65,9 +65,10 @@ public class TranslateController {
         }
         for (int i = 0; i < words.size(); i++) {
             String word = words.get(i);
-//            if (StringUtils.isBlank(word)) {
-//                throw new IllegalArgumentException("invalid request");
-//            }
+            // null 与空白元素都按非法请求拒绝；必须在 trim() 之前判空，否则 NPE 会被兜底成 500
+            if (StringUtils.isBlank(word)) {
+                throw new IllegalArgumentException("invalid request");
+            }
             if (word.trim().length() > MAX_WORD_LENGTH) {
                 words.set(i, "");
             }
