@@ -3,6 +3,7 @@ package com.genesis.blog.webapp.utils;
 import com.jcraft.jsch.Channel;
 import com.jcraft.jsch.ChannelSftp;
 import com.jcraft.jsch.JSch;
+import com.jcraft.jsch.JSchException;
 import com.jcraft.jsch.Session;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +26,8 @@ public class SftpUtil {
 
     private static final String IMAGE_PATH = "/root/webviews/static/sftp/images";
     private static final String PREFIX = "https://www.gaopeng.fun/static/sftp/images/";
+    /** 生产主机公钥；缺失时 fail closed，绝不退回信任任意主机 */
+    private static final String KNOWN_HOSTS_RESOURCE = "/ssh/known_hosts";
 
     private final String host;
     private final String username;
@@ -51,13 +54,11 @@ public class SftpUtil {
         ChannelSftp sftp = null;
         try {
             JSch jsch = new JSch();
+            pinHostKey(jsch);
             session = jsch.getSession(username, host, PORT);
             session.setPassword(password);
             logger.warn("sftp.host: {}", host);
-            Properties configTemp = new Properties();
-            configTemp.put("StrictHostKeyChecking", "no");
-            configTemp.put("PreferredAuthentications", "password");
-            session.setConfig(configTemp);
+            session.setConfig(sessionConfig());
             session.setTimeout(CONNECT_TIMEOUT_MS);
             session.connect();
 
@@ -75,6 +76,25 @@ public class SftpUtil {
         } finally {
             closeQuietly(sftp, channel, session);
         }
+    }
+
+    /**
+     * 固定生产主机的公钥。资源缺失或格式非法时直接抛错（fail closed），
+     * 不再退回“信任任意主机”，避免密码认证被中间人截获。
+     */
+    static void pinHostKey(JSch jsch) throws JSchException {
+        InputStream knownHosts = SftpUtil.class.getResourceAsStream(KNOWN_HOSTS_RESOURCE);
+        if (knownHosts == null) {
+            throw new JSchException("known_hosts resource missing: " + KNOWN_HOSTS_RESOURCE);
+        }
+        jsch.setKnownHosts(knownHosts);
+    }
+
+    static Properties sessionConfig() {
+        Properties config = new Properties();
+        config.put("StrictHostKeyChecking", "yes");
+        config.put("PreferredAuthentications", "password");
+        return config;
     }
 
     private static void closeQuietly(ChannelSftp sftp, Channel channel, Session session) {
