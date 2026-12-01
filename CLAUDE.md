@@ -92,7 +92,14 @@ CORS 由 [`CrossDomainFilter`](src/main/java/com/genesis/blog/webapp/filter/Cros
 
 ## 配置敏感信息
 
-`src/main/resources/application.yml` 中含真实数据库密码、SFTP 密码、腾讯云 SecretId/SecretKey 与 `translate.token`（鉴权用），均已提交到仓库历史。改这些文件时谨慎处理 diff，**不要将敏感值贴入提交说明、PR 描述或聊天日志**；新引入的凭证优先走 `${ENV_VAR:default}` 占位而非硬编码。
+`src/main/resources/application.yml` 的数据库/SFTP/腾讯云凭证与 `translate.token` 只从环境变量读取，且**不提供默认值**：
+
+- `BLOG_DB_USERNAME` / `BLOG_DB_PASSWORD`
+- `BLOG_SFTP_USERNAME` / `BLOG_SFTP_PASSWORD`
+- `BLOG_ADMIN_TOKEN`
+- `TENCENT_SECRET_ID` / `TENCENT_SECRET_KEY`
+
+启动前必须在部署环境（systemd / 启动脚本 / 容器）注入这些变量；缺失时启动失败并以非 0 退出（见 `RunApplication`）。仓库历史中仍残留旧明文凭证，需在评估泄露范围后轮换全部相关密码与密钥。**不要将敏感值贴入提交说明、PR 描述或聊天日志。**
 
 ## 提交规范
 

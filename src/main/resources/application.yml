@@ -37,22 +37,24 @@ logging:
   ### 日志配置，由于要用集中配置修改配置项，所以命名不能用logback.xml，否则会加载错误
   config: classpath:logback-config.xml
 
+# 凭证只从环境变量读取，刻意不写默认值：变量缺失时启动失败并以非 0 退出，
+# 避免把生产密码/密钥重新固化成仓库里的明文。
 mysql:
   datasource:
     driver: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://106.14.116.13:3306/blog?useUnicode=true&characterEncoding=UTF-8
-    username: root
-    password: gdTs83zlh-l&3;L
+    username: ${BLOG_DB_USERNAME}
+    password: ${BLOG_DB_PASSWORD}
 
 sftp:
   host: 106.14.116.13
-  username: root
-  password: gl^p@s#2v0f9y!0
+  username: ${BLOG_SFTP_USERNAME}
+  password: ${BLOG_SFTP_PASSWORD}
 
 translate:
-  token: "872604574303432e95745048f6a10d70"
+  token: ${BLOG_ADMIN_TOKEN}
   tencent:
-    secret-id: "***REMOVED***"
-    secret-key: "***REMOVED***"
+    secret-id: ${TENCENT_SECRET_ID}
+    secret-key: ${TENCENT_SECRET_KEY}
     region: "ap-beijing"
     endpoint: "tmt.tencentcloudapi.com"
