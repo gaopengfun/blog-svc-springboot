@@ -60,7 +60,7 @@ public class ArticleController {
     /**
      * 阅读量 +1（公开接口，不鉴权）
      */
-    @RequestMapping(value = "/review")
+    @RequestMapping(value = "/review", method = RequestMethod.POST)
     public boolean review(Long id) {
         if (id == null || id <= 0) {
             throw new IllegalArgumentException("invalid id");
