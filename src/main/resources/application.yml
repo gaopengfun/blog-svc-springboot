@@ -19,6 +19,12 @@ server:
 spring:
   resources:
     static-locations: classpath:/static/
+  # 不配置时 Spring Boot 默认单文件上限只有 1MB，1–10MB 的编辑器图片会在进入 controller 前被拒
+  servlet:
+    multipart:
+      # 与 UploadController 的 10MB 约定对齐；请求体额外留出 multipart 边界/表单开销
+      max-file-size: 10MB
+      max-request-size: 12MB
   mvc:
     servlet:
       load-on-startup: 0

@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
 import java.io.ByteArrayInputStream;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
@@ -38,10 +37,15 @@ public class UploadController {
     private static final String PIC_PNG = "image/png";
     private static final String PIC_X_PNG = "image/x-png";
     private static final String PIC_GIF = "image/gif";
+    private static final String PIC_WEBP = "image/webp";
 
     private static final String EXT_JPG = ".jpg";
     private static final String EXT_PNG = ".png";
     private static final String EXT_GIF = ".gif";
+    private static final String EXT_WEBP = ".webp";
+
+    /** 编辑器默认 accept=image/*，WebP 是浏览器截图/粘贴最常见的格式之一 */
+    private static final String SUPPORTED_FORMATS = "仅支持jpg、png、webp、gif图片格式";
 
     private static final int UPLOAD_MAX_SIZE = 10 * 1024 * 1024;
     private static final int MAGIC_BYTES_LEN = 8;
@@ -59,18 +63,14 @@ public class UploadController {
      *
      * @param token    X-Token 鉴权头
      * @param file     文件
-     * @param response 响应
      * @throws IllegalStateException 异常
      */
     @RequestMapping("/image")
     public FileUploadResult uploadImg(@RequestHeader(value = TokenAuthenticator.HEADER, required = false) String token,
-                                      @RequestParam("file") MultipartFile file,
-                                      HttpServletResponse response) throws IllegalStateException {
+                                      @RequestParam("file") MultipartFile file) throws IllegalStateException {
         tokenAuthenticator.check(token);
 
         Assert.notNull(file, "file must be not null");
-
-        response.setContentType("text/html;charset=UTF-8");
 
         String uploadContentType = file.getContentType();
         if (StringUtils.isBlank(uploadContentType)) {
@@ -79,7 +79,7 @@ public class UploadController {
 
         String expandedName = pickExtension(uploadContentType);
         if (StringUtils.isEmpty(expandedName)) {
-            return new FileUploadResult("1002", "仅支持jpg、png、gif图片格式");
+            return new FileUploadResult("1002", SUPPORTED_FORMATS);
         }
         if (file.getSize() > UPLOAD_MAX_SIZE) {
             return new FileUploadResult("1003", "图片大小不得超过10M");
@@ -94,7 +94,7 @@ public class UploadController {
         }
         String detectedExt = detectImageExtension(content);
         if (detectedExt == null || !detectedExt.equals(expandedName)) {
-            return new FileUploadResult("1002", "仅支持jpg、png、gif图片格式");
+            return new FileUploadResult("1002", SUPPORTED_FORMATS);
         }
 
         DateFormat df = new SimpleDateFormat(IMG_NAME_WITHOUT_LINE);
@@ -122,6 +122,8 @@ public class UploadController {
                 return EXT_PNG;
             case PIC_GIF:
                 return EXT_GIF;
+            case PIC_WEBP:
+                return EXT_WEBP;
             default:
                 return "";
         }
@@ -147,6 +149,12 @@ public class UploadController {
         if (bytes[0] == 0x47 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x38
                 && (bytes[4] == 0x37 || bytes[4] == 0x39) && bytes[5] == 0x61) {
             return EXT_GIF;
+        }
+        // WEBP: RIFF....WEBP（第 4-7 字节是长度，跳过）
+        if (bytes.length >= 12
+                && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
+                && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P') {
+            return EXT_WEBP;
         }
         return null;
     }
