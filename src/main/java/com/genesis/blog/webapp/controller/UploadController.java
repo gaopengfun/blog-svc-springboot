@@ -17,6 +17,7 @@ import java.io.ByteArrayInputStream;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.UUID;
 
 /**
  * 图片上传
@@ -97,8 +98,7 @@ public class UploadController {
             return new FileUploadResult("1002", SUPPORTED_FORMATS);
         }
 
-        DateFormat df = new SimpleDateFormat(IMG_NAME_WITHOUT_LINE);
-        String fileName = df.format(new Date()) + expandedName;
+        String fileName = buildFileName(new Date(), expandedName);
         String url = null;
         try {
             url = sftpUtil.upload(new ByteArrayInputStream(content), fileName);
@@ -110,6 +110,12 @@ public class UploadController {
         }
 
         return new FileUploadResult("200", "操作成功", url);
+    }
+
+    static String buildFileName(Date now, String extension) {
+        DateFormat df = new SimpleDateFormat(IMG_NAME_WITHOUT_LINE);
+        // 毫秒时间戳在并发上传时可能撞车，追加随机串避免同名覆盖
+        return df.format(now) + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8) + extension;
     }
 
     private static String pickExtension(String contentType) {

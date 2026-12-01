@@ -15,8 +15,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.io.InputStream;
+import java.util.Date;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -74,6 +77,18 @@ public class UploadControllerTest {
                 .header("X-Token", TOKEN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.url").value("https://example.com/a.webp"));
+    }
+
+    @Test
+    public void shouldGenerateUniqueFileNamesWithinSameMillisecond() {
+        Date now = new Date(0L);
+
+        String first = UploadController.buildFileName(now, ".png");
+        String second = UploadController.buildFileName(now, ".png");
+
+        // 同一毫秒并发上传不能生成同名文件，否则后一张会覆盖前一张
+        assertNotEquals(first, second);
+        assertTrue(first.matches("\\d{17}-[0-9a-f]{8}\\.png"));
     }
 
     @Test
