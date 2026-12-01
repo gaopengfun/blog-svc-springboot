@@ -6,8 +6,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -26,6 +32,38 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<TranslateResponse<Object>> handleParseException(HttpMessageNotReadableException e) {
+        return ResponseEntity.badRequest().body(TranslateResponse.fail("invalid request"));
+    }
+
+    /**
+     * 框架级 4xx 必须在兜底 Exception 之前单独映射，否则会被统一改写成 500，
+     * 客户端错误与服务端故障就无法区分。
+     */
+    @ExceptionHandler({MissingServletRequestParameterException.class, MissingServletRequestPartException.class})
+    public ResponseEntity<TranslateResponse<Object>> handleMissingRequestParameter(Exception e) {
+        return ResponseEntity.badRequest().body(TranslateResponse.fail("invalid request"));
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<TranslateResponse<Object>> handleMethodNotSupported(HttpRequestMethodNotSupportedException e) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(TranslateResponse.fail("method not allowed"));
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<TranslateResponse<Object>> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException e) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .body(TranslateResponse.fail("unsupported media type"));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<TranslateResponse<Object>> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException e) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body(TranslateResponse.fail("file too large"));
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<TranslateResponse<Object>> handleMultipart(MultipartException e) {
         return ResponseEntity.badRequest().body(TranslateResponse.fail("invalid request"));
     }
 

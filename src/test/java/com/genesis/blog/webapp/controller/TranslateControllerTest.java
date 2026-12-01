@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.util.Arrays;
 import java.util.Collections;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -300,6 +301,36 @@ public class TranslateControllerTest {
         org.junit.Assert.assertNull(response.getHeader("Access-Control-Allow-Origin"));
         org.junit.Assert.assertNull(response.getHeader("Vary"));
         org.junit.Assert.assertEquals(200, response.getStatus());
+    }
+
+    @Test
+    public void shouldReturnMethodNotAllowedWhenUsingWrongHttpMethod() throws Exception {
+        TranslateConfig config = createConfig();
+        TencentTranslateService service = Mockito.mock(TencentTranslateService.class);
+        MockMvc mockMvc = createMockMvc(service, config);
+
+        // /translate/word 只接受 POST；框架级的 405 不能被兜底改写成 500
+        mockMvc.perform(get("/translate/word"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.success").value(false));
+
+        Mockito.verifyNoInteractions(service);
+    }
+
+    @Test
+    public void shouldReturnUnsupportedMediaTypeWhenBodyIsNotJson() throws Exception {
+        TranslateConfig config = createConfig();
+        TencentTranslateService service = Mockito.mock(TencentTranslateService.class);
+        MockMvc mockMvc = createMockMvc(service, config);
+
+        mockMvc.perform(post("/translate/batch")
+                .contentType(MediaType.TEXT_PLAIN)
+                .header("X-Token", "expected-token")
+                .content("hello"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.success").value(false));
+
+        Mockito.verifyNoInteractions(service);
     }
 
     private TranslateConfig createConfig() {
