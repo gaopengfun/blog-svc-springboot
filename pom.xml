@@ -6,7 +6,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-dependencies</artifactId>
-        <version>2.3.1.RELEASE</version>
+        <version>2.7.18</version>
     </parent>
 
     <artifactId>api-blog-springboot</artifactId>
@@ -14,8 +14,8 @@
     <packaging>jar</packaging>
 
     <properties>
-        <org.springframework.version>5.2.7.RELEASE</org.springframework.version>
-        <org.springframework.boot.version>2.3.1.RELEASE</org.springframework.boot.version>
+        <org.springframework.version>5.3.31</org.springframework.version>
+        <org.springframework.boot.version>2.7.18</org.springframework.boot.version>
         <maven.compiler.source>${java.version}</maven.compiler.source>
         <maven.compiler.target>${java.version}</maven.compiler.target>
         <maven.test.skip>false</maven.test.skip>
@@ -148,13 +148,13 @@
         <dependency>
             <groupId>org.mybatis.spring.boot</groupId>
             <artifactId>mybatis-spring-boot-starter</artifactId>
-            <version>2.1.2</version>
+            <version>2.3.1</version>
         </dependency>
 
-        <!-- mysql -->
+        <!-- mysql（Boot 2.7 起管理 com.mysql:mysql-connector-j，驱动类名不变） -->
         <dependency>
-            <groupId>mysql</groupId>
-            <artifactId>mysql-connector-java</artifactId>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
         </dependency>
 
         <dependency>
@@ -203,7 +203,7 @@
         <plugins>
             <plugin>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.1</version>
+                <version>3.8.1</version>
                 <configuration>
                     <source>1.8</source>
                     <target>1.8</target>
@@ -240,7 +240,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
-                <version>2.4</version>
+                <version>3.2.2</version>
             </plugin>
 
             <!-- 生成可执行 fat jar；资源（config/mappers/logback）不再被 jar 插件排除 -->

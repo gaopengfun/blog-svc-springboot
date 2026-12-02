@@ -12,7 +12,7 @@ import org.springframework.context.annotation.ImportResource;
  */
 @SpringBootApplication
 @ImportResource(value = {"classpath:config/applicationContext_datasource.xml", "classpath:config/applicationContext_dao.xml"})
-@ComponentScan({"com.genesis.blog.**"})
+@ComponentScan({"com.genesis.blog"})
 public class RunApplication {
 
     /**
