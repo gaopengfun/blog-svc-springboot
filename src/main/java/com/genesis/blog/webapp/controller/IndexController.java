@@ -11,7 +11,7 @@ import java.net.InetAddress;
 @Controller
 public class IndexController {
 
-    private static String ipAddress;
+    private static volatile String ipAddress;
     private static final Object LOCKER = new Object();
     private static volatile boolean lockerCheck = false;
 

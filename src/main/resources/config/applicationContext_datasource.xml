@@ -17,8 +17,12 @@
         <property name="maxIdle" value="15"/>
         <property name="minIdle" value="5"/>
         <property name="initialSize" value="5"/>
+        <!-- 池耗尽时最多等 5s，避免请求线程无限阻塞 -->
+        <property name="maxWait" value="5000"/>
         <property name="validationQuery" value="SELECT 1"/>
         <property name="testWhileIdle" value="true"/>
+        <!-- 借出前校验，避免 MySQL 重启后借到失效连接 -->
+        <property name="testOnBorrow" value="true"/>
         <property name="timeBetweenEvictionRunsMillis" value="600000"/>
         <property name="minEvictableIdleTimeMillis" value="1800000"/>
     </bean>

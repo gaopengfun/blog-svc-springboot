@@ -57,13 +57,14 @@ public class SftpUtil {
             pinHostKey(jsch);
             session = jsch.getSession(username, host, PORT);
             session.setPassword(password);
-            logger.warn("sftp.host: {}", host);
+            logger.debug("sftp.host: {}", host);
             session.setConfig(sessionConfig());
             session.setTimeout(CONNECT_TIMEOUT_MS);
-            session.connect();
+            // 连接/建通道都要有显式超时，否则网络黑洞会一直占着 Tomcat 线程
+            session.connect(CONNECT_TIMEOUT_MS);
 
             channel = session.openChannel("sftp");
-            channel.connect();
+            channel.connect(CONNECT_TIMEOUT_MS);
 
             sftp = (ChannelSftp) channel;
             sftp.cd(IMAGE_PATH);
@@ -83,11 +84,14 @@ public class SftpUtil {
      * 不再退回“信任任意主机”，避免密码认证被中间人截获。
      */
     static void pinHostKey(JSch jsch) throws JSchException {
-        InputStream knownHosts = SftpUtil.class.getResourceAsStream(KNOWN_HOSTS_RESOURCE);
-        if (knownHosts == null) {
-            throw new JSchException("known_hosts resource missing: " + KNOWN_HOSTS_RESOURCE);
+        try (InputStream knownHosts = SftpUtil.class.getResourceAsStream(KNOWN_HOSTS_RESOURCE)) {
+            if (knownHosts == null) {
+                throw new JSchException("known_hosts resource missing: " + KNOWN_HOSTS_RESOURCE);
+            }
+            jsch.setKnownHosts(knownHosts);
+        } catch (java.io.IOException e) {
+            throw new JSchException("failed to read known_hosts: " + KNOWN_HOSTS_RESOURCE, e);
         }
-        jsch.setKnownHosts(knownHosts);
     }
 
     static Properties sessionConfig() {

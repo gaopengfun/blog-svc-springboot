@@ -10,7 +10,7 @@ set CLASSPATH=%CLASSPATH%;%PROJECT_DIR%
 
 set CLASSPATH=%CLASSPATH%;%PROJECT_DIR%\lib\*
 
-SET APPNAME=webapp.com.genesis.blog.RunApplication
+SET APPNAME=com.genesis.blog.webapp.RunApplication
 @echo %CLASSPATH%
 
 java -Xms${app.mem} -Xmx${app.mem} -classpath "%CLASSPATH%" %APPNAME% start
