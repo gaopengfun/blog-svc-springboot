@@ -5,7 +5,9 @@ import com.genesis.blog.model.Article;
 import com.genesis.blog.webapp.auth.TokenAuthenticator;
 import com.genesis.blog.webapp.consts.AuthorConst;
 import com.genesis.blog.webapp.enums.StatusEnum;
+import com.genesis.blog.webapp.exception.NotFoundException;
 import com.genesis.blog.webapp.utils.ArticleSanitizer;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -35,7 +37,7 @@ public class ArticleController {
      */
     @RequestMapping(value = "/getSimple", method = RequestMethod.GET)
     public List<Article> getSimple(String status) {
-        return articleService.getSimple(status);
+        return articleService.getSimple(normalizePublicStatus(status));
     }
 
     /**
@@ -43,7 +45,15 @@ public class ArticleController {
      */
     @RequestMapping(value = "/get", method = RequestMethod.GET)
     public List<Article> get(String status) {
-        return articleService.get(status);
+        return articleService.get(normalizePublicStatus(status));
+    }
+
+    /**
+     * 不带 status 的公开列表默认只看正常文章，避免把已删除/其他状态一并返回。
+     * 显式传 status 仍按原值查询（兼容管理端/外部调用）。
+     */
+    private static String normalizePublicStatus(String status) {
+        return StringUtils.isBlank(status) ? StatusEnum.NORMAL.getValue() : status;
     }
 
     /**
@@ -54,7 +64,11 @@ public class ArticleController {
         if (id == null || id <= 0) {
             throw new IllegalArgumentException("invalid id");
         }
-        return articleService.getById(id);
+        Article article = articleService.getById(id);
+        if (article == null) {
+            throw new NotFoundException("article not found");
+        }
+        return article;
     }
 
     /**
@@ -105,7 +119,7 @@ public class ArticleController {
     public boolean edit(@RequestHeader(value = TokenAuthenticator.HEADER, required = false) String token,
                         Article article) {
         tokenAuthenticator.check(token);
-        if (article == null || article.getId() == null) {
+        if (article == null || article.getId() == null || article.getId() <= 0) {
             throw new IllegalArgumentException("invalid article");
         }
         ArticleSanitizer.sanitize(article);
@@ -115,7 +129,9 @@ public class ArticleController {
         article.setReviews(null);
         // 与 createTime 同源：不用 SQL 的 NOW()/ON UPDATE，避免 DB 与 Java 的时区假定不一致
         article.setUpdateTime(new Date());
-        articleService.edit(article);
+        if (!articleService.edit(article)) {
+            throw new NotFoundException("article not found");
+        }
         return true;
     }
 
@@ -129,7 +145,9 @@ public class ArticleController {
         if (id == null || id <= 0) {
             throw new IllegalArgumentException("invalid id");
         }
-        articleService.del(id);
+        if (!articleService.del(id)) {
+            throw new NotFoundException("article not found");
+        }
         return true;
     }
 }

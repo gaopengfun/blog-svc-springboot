@@ -4,6 +4,7 @@ import com.genesis.blog.model.Article;
 import com.genesis.blog.service.ArticleService;
 import com.genesis.blog.webapp.auth.TokenAuthenticator;
 import com.genesis.blog.webapp.config.TranslateConfig;
+import com.genesis.blog.webapp.exception.GlobalExceptionHandler;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
@@ -12,8 +13,14 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.Date;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @RunWith(MockitoJUnitRunner.class)
 public class ArticleControllerEditTest {
@@ -22,6 +29,7 @@ public class ArticleControllerEditTest {
 
     private ArticleService articleService;
     private ArticleController controller;
+    private MockMvc mockMvc;
 
     @Before
     public void setUp() {
@@ -32,6 +40,12 @@ public class ArticleControllerEditTest {
         controller = new ArticleController();
         ReflectionTestUtils.setField(controller, "articleService", articleService);
         ReflectionTestUtils.setField(controller, "tokenAuthenticator", authenticator);
+        // 正常路径默认有更新行；需要验证 0 行的用例会在方法内覆盖
+        Mockito.when(articleService.edit(Mockito.any(Article.class))).thenReturn(true);
+        Mockito.when(articleService.del(Mockito.anyLong())).thenReturn(true);
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
     }
 
     @Test
@@ -88,5 +102,45 @@ public class ArticleControllerEditTest {
         Article forwarded = captor.getValue();
         Assert.assertEquals("Java <T> 与字面量 <script>alert(1)</script>", forwarded.getTitle());
         Assert.assertFalse(forwarded.getContent().toLowerCase().contains("onerror"));
+    }
+
+    @Test
+    public void editShouldReturnNotFoundWhenNoRowUpdated() throws Exception {
+        Mockito.when(articleService.edit(Mockito.any(Article.class))).thenReturn(false);
+
+        mockMvc.perform(post("/article/edit")
+                .header(TokenAuthenticator.HEADER, TOKEN)
+                .param("id", "999")
+                .param("title", "x"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    public void editShouldReturnBadRequestWhenIdIsNotPositive() throws Exception {
+        mockMvc.perform(post("/article/edit")
+                .header(TokenAuthenticator.HEADER, TOKEN)
+                .param("id", "0")
+                .param("title", "x"))
+                .andExpect(status().isBadRequest());
+
+        Mockito.verify(articleService, Mockito.never()).edit(Mockito.any(Article.class));
+    }
+
+    @Test
+    public void delShouldReturnNotFoundWhenNoRowDeleted() throws Exception {
+        Mockito.when(articleService.del(Mockito.anyLong())).thenReturn(false);
+
+        mockMvc.perform(post("/article/del")
+                .header(TokenAuthenticator.HEADER, TOKEN)
+                .param("id", "999"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    public void getByIdShouldReturnNotFoundWhenArticleMissing() throws Exception {
+        Mockito.when(articleService.getById(1L)).thenReturn(null);
+
+        mockMvc.perform(get("/article/getById").param("id", "1"))
+                .andExpect(status().isNotFound());
     }
 }
