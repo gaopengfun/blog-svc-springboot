@@ -31,7 +31,7 @@ src/main/resources/
 
 ## 快速开始
 
-1. 修改 `src/main/resources/application.yml` 中的 `mysql.datasource.*` 与 `translate.*` 配置。
+1. 按 [服务器环境变量配置](docs/operations/environment-variables.md) 注入数据库、SFTP、腾讯云凭证与管理员 token。`application.yml` 中只保留 `${...}` 占位符且无默认值，变量缺失时启动失败。
 2. 在数据库中创建 `article` 表（字段见 `mappers/ArticleMapper.xml`）。
 3. 构建并启动：
 
