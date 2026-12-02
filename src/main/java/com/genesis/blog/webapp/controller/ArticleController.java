@@ -155,7 +155,7 @@ public class ArticleController {
     /**
      * 删除文章
      */
-    @RequestMapping(value = "/del")
+    @RequestMapping(value = "/del", method = RequestMethod.POST)
     public boolean del(@RequestHeader(value = TokenAuthenticator.HEADER, required = false) String token,
                        Long id) {
         tokenAuthenticator.check(token);

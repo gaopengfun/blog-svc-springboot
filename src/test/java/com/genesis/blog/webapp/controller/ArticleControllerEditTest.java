@@ -176,4 +176,13 @@ public class ArticleControllerEditTest {
         Assert.assertSame(deleted, controller.getById(1L, TOKEN));
     }
 
+    @Test
+    public void delShouldRejectGetToAvoidPassiveDeletion() throws Exception {
+        mockMvc.perform(get("/article/del")
+                .header(TokenAuthenticator.HEADER, TOKEN)
+                .param("id", "1"))
+                .andExpect(status().isMethodNotAllowed());
+
+        Mockito.verify(articleService, Mockito.never()).del(Mockito.anyLong());
+    }
 }
