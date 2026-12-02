@@ -1,46 +1,24 @@
 package com.genesis.blog.webapp.service.impl;
 
-import com.alibaba.fastjson.JSON;
 import com.genesis.blog.webapp.config.TranslateConfig;
 import com.genesis.blog.webapp.dtos.TranslateItemResult;
-import com.genesis.blog.webapp.service.TencentTranslateService;
-import com.google.common.collect.Lists;
+import com.tencentcloudapi.common.exception.TencentCloudSDKException;
 import org.junit.Assert;
 import org.junit.Test;
-import org.junit.runner.RunWith;
 import org.mockito.Mockito;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.junit4.SpringRunner;
 
-import javax.annotation.Resource;
 import java.util.Arrays;
 import java.util.List;
 
-@RunWith(SpringRunner.class)
-@SpringBootTest
 public class TencentTranslateServiceImplTest {
 
-    @Resource
-    TencentTranslateService tencentTranslateService;
-
-    @Test
-    public void translateTest() throws Exception {
-        List<String> wordList = Lists.newArrayList();
-        wordList.add("aunt");
-        wordList.add("daughter");
-        wordList.add("granddaughter");
-        wordList.add("grandson");
-        wordList.add("grandparents");
-        List<TranslateItemResult> resultList = tencentTranslateService.translateBatch(wordList);
-        for (TranslateItemResult result : resultList) {
-            System.out.println(JSON.toJSONString(result));
-        }
+    private TencentTranslateServiceImpl newService() {
+        return Mockito.spy(new TencentTranslateServiceImpl(new TranslateConfig()));
     }
 
     @Test
     public void shouldTranslateWordSuccessfully() throws Exception {
-        TranslateConfig config = new TranslateConfig();
-        TencentTranslateServiceImpl service = Mockito.spy(new TencentTranslateServiceImpl(config));
+        TencentTranslateServiceImpl service = newService();
         Mockito.doReturn("你好").when(service).doTranslate("hello");
 
         TranslateItemResult result = service.translateWord("hello");
@@ -53,8 +31,7 @@ public class TencentTranslateServiceImplTest {
 
     @Test
     public void shouldReturnSanitizedFailureMessageWhenTranslateWordFails() throws Exception {
-        TranslateConfig config = new TranslateConfig();
-        TencentTranslateServiceImpl service = Mockito.spy(new TencentTranslateServiceImpl(config));
+        TencentTranslateServiceImpl service = newService();
         Mockito.doThrow(new RuntimeException("secret upstream detail")).when(service).doTranslate("broken");
 
         TranslateItemResult result = service.translateWord("broken");
@@ -66,9 +43,8 @@ public class TencentTranslateServiceImplTest {
 
     @Test
     public void shouldReturnItemFailureWhenBatchContainsError() throws Exception {
-        TranslateConfig config = new TranslateConfig();
-        TencentTranslateServiceImpl service = Mockito.spy(new TencentTranslateServiceImpl(config));
-        // 批量整体失败，触发逐条降级
+        TencentTranslateServiceImpl service = newService();
+        // 非 SDK 异常（测试/编程错误）保留逐条降级行为
         Mockito.doThrow(new RuntimeException("batch upstream error")).when(service).doTranslateBatch(Mockito.anyList());
         Mockito.doReturn("你好").when(service).doTranslate("hello");
         Mockito.doThrow(new RuntimeException("secret upstream detail")).when(service).doTranslate("broken");
@@ -85,9 +61,56 @@ public class TencentTranslateServiceImplTest {
     }
 
     @Test
+    public void shouldNotFallbackToPerItemWhenBatchFailsWithAuthFailure() throws Exception {
+        TencentTranslateServiceImpl service = newService();
+        Mockito.doThrow(new TencentCloudSDKException("bad secret", "req-1", "AuthFailure.SignatureFailure"))
+                .when(service).doTranslateBatch(Mockito.anyList());
+        Mockito.doThrow(new RuntimeException("per-item call must not happen"))
+                .when(service).doTranslate(Mockito.anyString());
+
+        List<TranslateItemResult> results = service.translateBatch(Arrays.asList("hello", "world"));
+
+        Assert.assertEquals(2, results.size());
+        Assert.assertFalse(results.get(0).isSuccess());
+        Assert.assertFalse(results.get(1).isSuccess());
+        Assert.assertEquals("hello", results.get(0).getWord());
+        Assert.assertEquals("translate failed", results.get(0).getMessage());
+        Mockito.verify(service, Mockito.never()).doTranslate(Mockito.anyString());
+    }
+
+    @Test
+    public void shouldNotFallbackToPerItemWhenBatchFailsWithoutErrorCode() throws Exception {
+        TencentTranslateServiceImpl service = newService();
+        Mockito.doThrow(new TencentCloudSDKException("network unavailable"))
+                .when(service).doTranslateBatch(Mockito.anyList());
+        Mockito.doThrow(new RuntimeException("per-item call must not happen"))
+                .when(service).doTranslate(Mockito.anyString());
+
+        List<TranslateItemResult> results = service.translateBatch(Arrays.asList("hello", "world"));
+
+        Assert.assertFalse(results.get(0).isSuccess());
+        Assert.assertFalse(results.get(1).isSuccess());
+        Mockito.verify(service, Mockito.never()).doTranslate(Mockito.anyString());
+    }
+
+    @Test
+    public void shouldStillFallbackToPerItemWhenBatchFailsWithInvalidParameter() throws Exception {
+        TencentTranslateServiceImpl service = newService();
+        Mockito.doThrow(new TencentCloudSDKException("bad item", "req-2", "InvalidParameter"))
+                .when(service).doTranslateBatch(Mockito.anyList());
+        Mockito.doReturn("你好").when(service).doTranslate("hello");
+        Mockito.doThrow(new RuntimeException("still broken")).when(service).doTranslate("broken");
+
+        List<TranslateItemResult> results = service.translateBatch(Arrays.asList("hello", "broken"));
+
+        Assert.assertTrue(results.get(0).isSuccess());
+        Assert.assertEquals("你好", results.get(0).getTranslatedText());
+        Assert.assertFalse(results.get(1).isSuccess());
+    }
+
+    @Test
     public void shouldReturnBatchResultsWhenBatchSucceeds() throws Exception {
-        TranslateConfig config = new TranslateConfig();
-        TencentTranslateServiceImpl service = Mockito.spy(new TencentTranslateServiceImpl(config));
+        TencentTranslateServiceImpl service = newService();
         Mockito.doReturn(new String[] {"你好", "世界"})
                 .when(service).doTranslateBatch(Arrays.asList("hello", "world"));
 
