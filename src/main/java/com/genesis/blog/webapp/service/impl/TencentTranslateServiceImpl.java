@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class TencentTranslateServiceImpl implements TencentTranslateService {
@@ -33,6 +34,10 @@ public class TencentTranslateServiceImpl implements TencentTranslateService {
 
     /** TextTranslateBatch 单次请求总字符上限（腾讯云官方为 6000，预留 1000 字符余量）。 */
     private static final int MAX_BATCH_CHARS = 5000;
+
+    /** SDK 默认超时较长；系统性故障时要把单个请求的占用时间压到可接受范围。 */
+    private static final int CONNECT_TIMEOUT_MS = 5000;
+    private static final int READ_TIMEOUT_MS = 5000;
 
     private final TranslateConfig translateConfig;
 
@@ -121,12 +126,45 @@ public class TencentTranslateServiceImpl implements TencentTranslateService {
                 r.setSuccess(true);
             }
         } catch (Exception e) {
-            // 整片失败时降级为逐条 TextTranslate，避免单个脏数据连累整片
+            if (!shouldFallbackToPerItem(e)) {
+                // 鉴权失败、限流、网络不可达、服务端错误等系统性故障：逐条重试只会把
+                // 一次失败放大成上百次下游调用，直接把整片标记失败。
+                logger.warn("batch translate slice failed, mark slice failed, size={}", sliceEnd - sliceStart, e);
+                markSliceFailed(results, indexes, sliceStart, sliceEnd);
+                return;
+            }
+            // 单条脏数据（如 InvalidParameter）才降级为逐条 TextTranslate
             logger.warn("batch translate slice failed, fallback to per-item, size={}", sliceEnd - sliceStart, e);
             for (int k = sliceStart; k < sliceEnd; k++) {
                 int origIdx = indexes.get(k);
                 results.set(origIdx, translateWord(words.get(origIdx)));
             }
+        }
+    }
+
+    /**
+     * 只有错误码表明是「某条数据有问题」时才逐条重试；无错误码（网络）或鉴权/限流/服务端
+     * 故障一律视为系统性错误，避免把调用量放大到条目数。
+     */
+    private boolean shouldFallbackToPerItem(Throwable e) {
+        if (!(e instanceof TencentCloudSDKException)) {
+            // 非 SDK 异常保留原有降级行为，避免改变测试/编程错误的可观测性
+            return true;
+        }
+        String errorCode = ((TencentCloudSDKException) e).getErrorCode();
+        if (StringUtils.isBlank(errorCode)) {
+            return false;
+        }
+        String normalized = errorCode.toLowerCase(Locale.ROOT);
+        return normalized.startsWith("invalidparameter") || normalized.startsWith("failedoperation");
+    }
+
+    private void markSliceFailed(List<TranslateItemResult> results, List<Integer> indexes,
+                                 int sliceStart, int sliceEnd) {
+        for (int k = sliceStart; k < sliceEnd; k++) {
+            TranslateItemResult result = results.get(indexes.get(k));
+            result.setSuccess(false);
+            result.setMessage(TRANSLATE_FAILED_MESSAGE);
         }
     }
 
@@ -168,6 +206,8 @@ public class TencentTranslateServiceImpl implements TencentTranslateService {
                     TranslateConfig.Tencent tencent = translateConfig.getTencent();
                     Credential cred = new Credential(tencent.getSecretId(), tencent.getSecretKey());
                     HttpProfile httpProfile = new HttpProfile();
+                    httpProfile.setConnTimeout(CONNECT_TIMEOUT_MS);
+                    httpProfile.setReadTimeout(READ_TIMEOUT_MS);
                     if (StringUtils.isNotBlank(tencent.getEndpoint())) {
                         httpProfile.setEndpoint(tencent.getEndpoint());
                     }

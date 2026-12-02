@@ -35,25 +35,27 @@ public class ArticleServiceImpl implements ArticleService {
         if (article.getUpdateTime() == null) {
             article.setUpdateTime(new Date());
         }
-        return articleMapper.insertArticle(article);
+        articleMapper.insertArticle(article);
+        // INSERT 的返回值是影响行数，自增主键由 useGeneratedKeys 回填到 article.id
+        return article.getId();
     }
 
     @Override
-    public void edit(Article article) {
+    public boolean edit(Article article) {
         if (article.getUpdateTime() == null) {
             article.setUpdateTime(new Date());
         }
-        articleMapper.updateArticle(article);
+        return articleMapper.updateArticle(article) > 0;
     }
 
     @Override
-    public void del(Long id) {
-        articleMapper.delArticle(id);
+    public boolean del(Long id) {
+        return articleMapper.delArticle(id) > 0;
     }
 
     @Override
-    public void addReview(Long id) {
-        articleMapper.updateArticleReview(id);
+    public boolean addReview(Long id) {
+        return articleMapper.updateArticleReview(id) > 0;
     }
 
 }

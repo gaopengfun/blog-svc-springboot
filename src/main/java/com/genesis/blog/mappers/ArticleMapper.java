@@ -19,10 +19,10 @@ public interface ArticleMapper {
 
     Long insertArticle(Article article);
 
-    void updateArticle(Article article);
+    int updateArticle(Article article);
 
-    void updateArticleReview(Long id);
+    int updateArticleReview(Long id);
 
-    void delArticle(Long id);
+    int delArticle(Long id);
 
 }

@@ -1,9 +1,10 @@
 package com.genesis.blog.webapp.test;
 
-import com.alibaba.fastjson.JSON;
 import com.genesis.blog.service.ArticleService;
 import com.genesis.blog.model.Article;
 import com.genesis.blog.webapp.utils.SftpUtil;
+import org.junit.Assume;
+import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,6 +21,17 @@ import java.util.List;
 @RunWith(SpringRunner.class)
 @SpringBootTest
 public class ApiApplicationTests {
+
+	/**
+	 * 这是一组手工联调测试：需要本机 MySQL/SFTP，并会真实改测试库。
+	 * 默认跳过，避免干净的构建机在 mvn test/package 阶段连接失败。
+	 */
+	@BeforeClass
+	public static void requireIntegrationEnvironment() {
+		Assume.assumeTrue(
+				"需要本地 blog_test 库与 SFTP；使用 mvn test -DrunIntegrationTests=true 开启",
+				Boolean.getBoolean("runIntegrationTests"));
+	}
 
 	@Resource
 	ArticleService articleService;
@@ -46,13 +58,13 @@ public class ApiApplicationTests {
 	@Test
 	public void testGet() {
 		List<Article> articles = articleService.get("3");
-		System.out.println(JSON.toJSONString(articles));
+		System.out.println(articles);
 	}
 
 	@Test
 	public void testGetById() {
 		Article articles = articleService.getById(3L);
-		System.out.println(JSON.toJSONString(articles));
+		System.out.println(articles);
 	}
 
 	@Test

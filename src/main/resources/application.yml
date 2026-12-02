@@ -42,7 +42,7 @@ logging:
 mysql:
   datasource:
     driver: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://106.14.116.13:3306/blog?useUnicode=true&characterEncoding=UTF-8
+    url: jdbc:mysql://106.14.116.13:3306/blog?useUnicode=true&characterEncoding=UTF-8&connectTimeout=3000&socketTimeout=30000
     username: ${BLOG_DB_USERNAME}
     password: ${BLOG_DB_PASSWORD}
 

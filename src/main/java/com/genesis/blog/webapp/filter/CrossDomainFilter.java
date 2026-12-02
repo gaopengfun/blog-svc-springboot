@@ -8,6 +8,7 @@ import javax.servlet.*;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -20,12 +21,18 @@ import java.util.List;
  */
 public class CrossDomainFilter implements Filter {
 
-    private static final List<String> ALLOWED_ORIGINS = Collections.singletonList("https://gaopeng.fun");
+    private static final List<String> ALLOWED_ORIGINS = Collections.unmodifiableList(
+            Arrays.asList("https://gaopeng.fun", "https://www.gaopeng.fun"));
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException {
         HttpServletResponse httpServletResponse = (HttpServletResponse) response;
         HttpServletRequest httpServletRequest = (HttpServletRequest) request;
+
+        // 基础安全响应头：纯 JSON API 也能受益，避免 MIME 嗅探/被嵌入第三方页面
+        httpServletResponse.setHeader("X-Content-Type-Options", "nosniff");
+        httpServletResponse.setHeader("X-Frame-Options", "DENY");
+        httpServletResponse.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
 
         String origin = httpServletRequest.getHeader("Origin");
         if (allowedToCROS(origin)) {

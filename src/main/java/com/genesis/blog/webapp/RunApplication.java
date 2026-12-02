@@ -1,12 +1,10 @@
 package com.genesis.blog.webapp;
 
-import com.genesis.blog.webapp.middleware.SpringContextUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.ComponentScan;
-import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.ImportResource;
 
 /**
@@ -14,8 +12,7 @@ import org.springframework.context.annotation.ImportResource;
  */
 @SpringBootApplication
 @ImportResource(value = {"classpath:config/applicationContext_datasource.xml", "classpath:config/applicationContext_dao.xml"})
-@Import({SpringContextUtil.class})
-@ComponentScan({"com.genesis.blog.**"})
+@ComponentScan({"com.genesis.blog"})
 public class RunApplication {
 
     /**

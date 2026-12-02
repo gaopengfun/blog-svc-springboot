@@ -6,11 +6,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.BindException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
@@ -23,6 +25,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(UnauthorizedException.class)
     public ResponseEntity<TranslateResponse<Object>> handleUnauthorized(UnauthorizedException e) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(TranslateResponse.fail(e.getMessage()));
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<TranslateResponse<Object>> handleNotFound(NotFoundException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(TranslateResponse.fail(e.getMessage()));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
@@ -41,6 +48,15 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler({MissingServletRequestParameterException.class, MissingServletRequestPartException.class})
     public ResponseEntity<TranslateResponse<Object>> handleMissingRequestParameter(Exception e) {
+        return ResponseEntity.badRequest().body(TranslateResponse.fail("invalid request"));
+    }
+
+    /**
+     * 参数类型转换/表单绑定失败属于客户端错误，必须映射为 400，
+     * 否则会落到兜底 Exception 处理器被伪装成 500。
+     */
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, BindException.class})
+    public ResponseEntity<TranslateResponse<Object>> handleRequestBindingError(Exception e) {
         return ResponseEntity.badRequest().body(TranslateResponse.fail("invalid request"));
     }
 

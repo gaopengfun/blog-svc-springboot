@@ -14,10 +14,19 @@ public interface ArticleService {
 
     Long add(Article article);
 
-    void edit(Article article);
+    /**
+     * @return 是否真的更新了行；false 表示 id 不存在
+     */
+    boolean edit(Article article);
 
-    void addReview(Long id);
+    /**
+     * @return 文章是否存在并成功累加；false 表示 id 不存在
+     */
+    boolean addReview(Long id);
 
-    void del(Long id);
+    /**
+     * @return 是否真的删除了行；false 表示 id 不存在
+     */
+    boolean del(Long id);
 
 }

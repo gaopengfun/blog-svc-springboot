@@ -29,6 +29,7 @@ public class ArticleControllerReviewTest {
         TranslateConfig config = new TranslateConfig();
         config.setToken("expected-token");
         articleService = Mockito.mock(ArticleService.class);
+        Mockito.when(articleService.addReview(Mockito.anyLong())).thenReturn(true);
         ArticleController controller = new ArticleController();
         ReflectionTestUtils.setField(controller, "articleService", articleService);
         ReflectionTestUtils.setField(controller, "tokenAuthenticator", new TokenAuthenticator(config));
@@ -53,5 +54,13 @@ public class ArticleControllerReviewTest {
                 .andExpect(content().string("true"));
 
         Mockito.verify(articleService).addReview(1L);
+    }
+
+    @Test
+    public void shouldReturnNotFoundWhenArticleDoesNotExist() throws Exception {
+        Mockito.when(articleService.addReview(999L)).thenReturn(false);
+
+        mockMvc.perform(post("/article/review").param("id", "999"))
+                .andExpect(status().isNotFound());
     }
 }
