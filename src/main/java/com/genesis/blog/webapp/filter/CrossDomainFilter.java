@@ -29,6 +29,11 @@ public class CrossDomainFilter implements Filter {
         HttpServletResponse httpServletResponse = (HttpServletResponse) response;
         HttpServletRequest httpServletRequest = (HttpServletRequest) request;
 
+        // 基础安全响应头：纯 JSON API 也能受益，避免 MIME 嗅探/被嵌入第三方页面
+        httpServletResponse.setHeader("X-Content-Type-Options", "nosniff");
+        httpServletResponse.setHeader("X-Frame-Options", "DENY");
+        httpServletResponse.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+
         String origin = httpServletRequest.getHeader("Origin");
         if (allowedToCROS(origin)) {
             httpServletResponse.setHeader("Access-Control-Allow-Origin", origin);
