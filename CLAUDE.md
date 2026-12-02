@@ -60,6 +60,8 @@ java -jar target/api-blog-springboot.jar start
 1. `/translate/word`、`/translate/batch`、`/article/add|edit|del`、`/upload/image` 强制要求 `X-Token` 请求头与 `translate.token` 完全一致，否则由 `TokenAuthenticator.check` 抛 `UnauthorizedException`，被 `GlobalExceptionHandler` 统一转为 401 + `TranslateResponse` 体。
 2. `GlobalExceptionHandler` 是全局 `@RestControllerAdvice`，会把所有 `@RestController` 抛出的 `IllegalArgumentException` / `HttpMessageNotReadableException` / 其它 `Exception` 统一包装成 `TranslateResponse` 返回（HTTP 400/500）。修改任一 `@RestController` 时注意：抛异常即等于"返回非业务正常体"，前端会收到 `{success,message,data}` 形态而不是原本的裸 `boolean`/`Article`。
 
+3. `AuthFilter`（`FilterRegistrationBean` order=2）挂在 `/upload/*`、`/article/add|edit|del`、`/translate/*` 上，在 DispatcherServlet 解析 multipart/JSON **之前**校验 `X-Token`。Controller 方法体内的 `TokenAuthenticator.check` 保留作纵深防御；不要把鉴权只留在控制器里，否则未授权请求也会先完成请求体解析。
+
 `TranslateConfig` 的 `@PostConstruct validate()` 会在以下任一字段缺失时**直接抛 `IllegalStateException` 阻止启动**：`translate.token`、`translate.tencent.{secret-id,secret-key,region}`。新增/调整这些配置时确认本地与部署环境都齐全，否则容器无法起来。
 
 ### 过滤器与跨域
@@ -86,8 +88,8 @@ CORS 由 [`CrossDomainFilter`](src/main/java/com/genesis/blog/webapp/filter/Cros
 
 ## 测试约定
 
-- `ApiApplicationTests` 使用 `@SpringBootTest`，但 Spring Boot 测试会优先加载 `src/test/resources/application.yml`（已切换至 `localhost` MySQL/SFTP 与占位 token），**不会再连接生产环境**。如果需要在本地跑通这个集成测试，先在本机准备 `blog_test` 库与 SFTP 服务，否则跳过该类。
-- 翻译相关单测（`TencentTranslateServiceImplTest`、`TranslateControllerTest`）以及 `ArticleControllerEditTest`、`ArticleSanitizerTest` 全部使用 Mockito，可独立运行不依赖外部资源。
+- `ApiApplicationTests` 使用 `@SpringBootTest`，但 Spring Boot 测试会优先加载 `src/test/resources/application.yml`（已切换至 `localhost` MySQL/SFTP 与占位 token），**不会再连接生产环境**。它默认通过 `Assume` 跳过；本机准备好 `blog_test` 库与 SFTP 服务后，用 `mvn test -DrunIntegrationTests=true` 开启。
+- 翻译相关单测（`TencentTranslateServiceImplTest`、`TranslateControllerTest`）以及 `ArticleControllerEditTest`、`ArticleSanitizerTest` 全部使用 Mockito，可独立运行不依赖外部资源；`TencentTranslateServiceImplTest` 不再真实调用腾讯云。
 - 测试框架是 JUnit 4（`junit:junit:4.13.2` + `surefire-junit47`），不要按 JUnit 5 写注解。
 
 ## 配置敏感信息
