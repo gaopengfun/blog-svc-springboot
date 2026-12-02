@@ -57,7 +57,7 @@ java -jar target/api-blog-springboot.jar start
 
 写接口的统一鉴权由 [`TokenAuthenticator`](src/main/java/com/genesis/blog/webapp/auth/TokenAuthenticator.java) + [`GlobalExceptionHandler`](src/main/java/com/genesis/blog/webapp/exception/GlobalExceptionHandler.java) 提供，所有写接口共用同一个 token：
 
-1. `/translate/word`、`/translate/batch`、`/article/add|edit|del`、`/upload/image` 强制要求 `X-Token` 请求头与 `translate.token` 完全一致，否则由 `TokenAuthenticator.check` 抛 `UnauthorizedException`，被 `GlobalExceptionHandler` 统一转为 401 + `TranslateResponse` 体。
+1. `/translate/word`、`/translate/batch`、`/article/add|edit|del`、`/upload/image` 强制要求 `X-Token` 请求头与 `translate.token` 完全一致，否则由 `TokenAuthenticator.check` 抛 `UnauthorizedException`，被 `GlobalExceptionHandler` 统一转为 401 + `TranslateResponse` 体。公开读接口（`get`/`getSimple`/`getById`）默认只暴露 `status=1`；显式查询其他 status 或按 id 读取非正常文章同样要求 `X-Token`。
 2. `GlobalExceptionHandler` 是全局 `@RestControllerAdvice`，会把所有 `@RestController` 抛出的 `IllegalArgumentException` / `HttpMessageNotReadableException` / 其它 `Exception` 统一包装成 `TranslateResponse` 返回（HTTP 400/500）。修改任一 `@RestController` 时注意：抛异常即等于"返回非业务正常体"，前端会收到 `{success,message,data}` 形态而不是原本的裸 `boolean`/`Article`。
 
 3. `AuthFilter`（`FilterRegistrationBean` order=2）挂在 `/upload/*`、`/article/add|edit|del`、`/translate/*` 上，在 DispatcherServlet 解析 multipart/JSON **之前**校验 `X-Token`。Controller 方法体内的 `TokenAuthenticator.check` 保留作纵深防御；不要把鉴权只留在控制器里，否则未授权请求也会先完成请求体解析。
