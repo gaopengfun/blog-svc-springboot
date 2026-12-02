@@ -1,5 +1,7 @@
 package com.genesis.blog.webapp.config;
 
+import com.genesis.blog.webapp.auth.TokenAuthenticator;
+import com.genesis.blog.webapp.filter.AuthFilter;
 import com.genesis.blog.webapp.filter.CrossDomainFilter;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -34,42 +36,22 @@ public class FilterConfig {
     }
 
     /**
-     * Token
+     * 写接口前置鉴权：在 multipart/JSON 解析之前拒绝未授权请求。
+     * 只挂写接口路径，公开的 get/getSimple/getById/review 不走这里。
      */
-//    @Bean
-//    public FilterRegistrationBean<TokenFilter> tokenFilter() {
-//        FilterRegistrationBean<TokenFilter> registrationBean = new FilterRegistrationBean<>();
-//        registrationBean.setFilter(new TokenFilter());
-//        registrationBean.addUrlPatterns(URL_PARAMETNER);
-//        registrationBean.setName("TokenFilter");
-//        registrationBean.setOrder(2);
-//        return registrationBean;
-//    }
-
-    /**
-     * TraceIdFilter
-     */
-//    @Bean
-//    public FilterRegistrationBean<TraceIdFilter> tomcatAccessLogFilter() {
-//        FilterRegistrationBean<TraceIdFilter> registrationBean = new FilterRegistrationBean<TraceIdFilter>();
-//        registrationBean.setFilter(new TraceIdFilter());
-//        registrationBean.addUrlPatterns(URL_PARAMETNER);
-//        registrationBean.setName("tomcatAccessLogFilter");
-//        registrationBean.setOrder(3);
-//        return registrationBean;
-//    }
-
-    /**
-     * XSS Filter
-     */
-//    @Bean
-//    public FilterRegistrationBean<XSSFilter> xssFilter() {
-//        FilterRegistrationBean<XSSFilter> registrationBean = new FilterRegistrationBean<>();
-//        registrationBean.setFilter(new XSSFilter());
-//        registrationBean.addUrlPatterns(URL_PARAMETNER);
-//        registrationBean.setName("XSSFilter");
-//        registrationBean.setOrder(6);
-//        return registrationBean;
-//    }
+    @Bean
+    public FilterRegistrationBean<AuthFilter> authFilter(TokenAuthenticator tokenAuthenticator) {
+        FilterRegistrationBean<AuthFilter> registrationBean = new FilterRegistrationBean<>();
+        registrationBean.setFilter(new AuthFilter(tokenAuthenticator));
+        registrationBean.addUrlPatterns(
+                "/upload/*",
+                "/article/add",
+                "/article/edit",
+                "/article/del",
+                "/translate/*");
+        registrationBean.setName("AuthFilter");
+        registrationBean.setOrder(2);
+        return registrationBean;
+    }
 
 }
