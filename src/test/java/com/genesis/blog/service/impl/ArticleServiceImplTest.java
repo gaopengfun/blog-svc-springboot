@@ -53,4 +53,14 @@ public class ArticleServiceImplTest {
         Mockito.when(articleMapper.delArticle(2L)).thenReturn(0);
         Assert.assertFalse(articleService.del(2L));
     }
+
+    @Test
+    public void addReviewShouldReportWhetherArticleExists() {
+        Mockito.when(articleMapper.updateArticleReview(1L)).thenReturn(1);
+
+        Assert.assertTrue(articleService.addReview(1L));
+
+        Mockito.when(articleMapper.updateArticleReview(2L)).thenReturn(0);
+        Assert.assertFalse(articleService.addReview(2L));
+    }
 }

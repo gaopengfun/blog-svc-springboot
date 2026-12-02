@@ -54,8 +54,8 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
-    public void addReview(Long id) {
-        articleMapper.updateArticleReview(id);
+    public boolean addReview(Long id) {
+        return articleMapper.updateArticleReview(id) > 0;
     }
 
 }

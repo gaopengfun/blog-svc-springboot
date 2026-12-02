@@ -21,7 +21,7 @@ public interface ArticleMapper {
 
     int updateArticle(Article article);
 
-    void updateArticleReview(Long id);
+    int updateArticleReview(Long id);
 
     int delArticle(Long id);
 

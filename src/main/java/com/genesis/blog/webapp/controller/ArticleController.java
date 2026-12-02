@@ -79,7 +79,9 @@ public class ArticleController {
         if (id == null || id <= 0) {
             throw new IllegalArgumentException("invalid id");
         }
-        articleService.addReview(id);
+        if (!articleService.addReview(id)) {
+            throw new NotFoundException("article not found");
+        }
         return true;
     }
 
