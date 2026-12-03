@@ -36,37 +36,52 @@ public class ArticleController {
      * 获取文章列表（不含正文）
      */
     @RequestMapping(value = "/getSimple", method = RequestMethod.GET)
-    public List<Article> getSimple(String status) {
-        return articleService.getSimple(normalizePublicStatus(status));
+    public List<Article> getSimple(String status,
+                                   @RequestHeader(value = TokenAuthenticator.HEADER, required = false) String token) {
+        return articleService.getSimple(normalizePublicStatus(status, token));
     }
 
     /**
      * 获取文章列表
      */
     @RequestMapping(value = "/get", method = RequestMethod.GET)
-    public List<Article> get(String status) {
-        return articleService.get(normalizePublicStatus(status));
+    public List<Article> get(String status,
+                             @RequestHeader(value = TokenAuthenticator.HEADER, required = false) String token) {
+        return articleService.get(normalizePublicStatus(status, token));
     }
 
     /**
      * 不带 status 的公开列表默认只看正常文章，避免把已删除/其他状态一并返回。
-     * 显式传 status 仍按原值查询（兼容管理端/外部调用）。
+     * 显式查询非正常状态时要求 X-Token：保留管理端/外部调用的兼容性，但不允许匿名读取。
      */
-    private static String normalizePublicStatus(String status) {
-        return StringUtils.isBlank(status) ? StatusEnum.NORMAL.getValue() : status;
+    private String normalizePublicStatus(String status, String token) {
+        String normalized = StringUtils.isBlank(status) ? StatusEnum.NORMAL.getValue() : status;
+        if (!StatusEnum.NORMAL.getValue().equals(normalized)) {
+            tokenAuthenticator.check(token);
+        }
+        return normalized;
+    }
+
+    /** 空 status 视为正常；只有 NORMAL 可以匿名读取 */
+    private static boolean isPublicStatus(String status) {
+        return StringUtils.isBlank(status) || StatusEnum.NORMAL.getValue().equals(status);
     }
 
     /**
-     * 按 ID 获取文章
+     * 按 ID 获取文章。非正常状态的文章同样要求 X-Token，避免通过枚举 id 读到未公开内容。
      */
     @RequestMapping(value = "/getById", method = RequestMethod.GET)
-    public Article getById(Long id) {
+    public Article getById(Long id,
+                           @RequestHeader(value = TokenAuthenticator.HEADER, required = false) String token) {
         if (id == null || id <= 0) {
             throw new IllegalArgumentException("invalid id");
         }
         Article article = articleService.getById(id);
         if (article == null) {
             throw new NotFoundException("article not found");
+        }
+        if (!isPublicStatus(article.getStatus())) {
+            tokenAuthenticator.check(token);
         }
         return article;
     }
@@ -140,7 +155,7 @@ public class ArticleController {
     /**
      * 删除文章
      */
-    @RequestMapping(value = "/del")
+    @RequestMapping(value = "/del", method = RequestMethod.POST)
     public boolean del(@RequestHeader(value = TokenAuthenticator.HEADER, required = false) String token,
                        Long id) {
         tokenAuthenticator.check(token);

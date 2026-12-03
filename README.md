@@ -40,7 +40,7 @@ mvn clean package -DskipTests
 java -jar target/api-blog-springboot.jar start
 ```
 
-> ⚠️ 启动参数 `start` 必须传入，否则 `main` 方法会直接返回，不启动容器。
+> ⚠️ 启动参数 `start` 必须传入；缺失时 `main` 会记录错误并以非 0 退出，不会静默“启动成功”。
 
 服务地址：`http://localhost:9898/api-blog`
 
@@ -53,11 +53,13 @@ java -jar target/api-blog-springboot.jar start
 | GET  | `/article/getById?id=` | 按 ID 获取文章 |
 | POST | `/article/add` | 新增文章（需 `X-Token` 请求头） |
 | POST | `/article/edit` | 编辑文章（需 `X-Token` 请求头） |
-| GET  | `/article/review?id=` | 阅读量 +1（公开） |
-| GET  | `/article/del?id=` | 删除文章（需 `X-Token` 请求头） |
+| POST | `/article/review?id=` | 阅读量 +1（公开，仅正常文章） |
+| POST | `/article/del?id=` | 删除文章（需 `X-Token` 请求头） |
 | POST | `/upload/image` | 图片上传（jpg/png/gif，≤10MB，需 `X-Token` 请求头） |
 | POST | `/translate/word` | 单词翻译（需 `X-Token` 请求头） |
 | POST | `/translate/batch` | 批量翻译（≤50 条，需 `X-Token`） |
+
+> 文章读接口默认只返回 `status=1`；显式查询其他 status、或按 id 读取非正常文章，需要 `X-Token`，否则返回 401。
 
 ## 写接口鉴权
 

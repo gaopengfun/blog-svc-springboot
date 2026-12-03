@@ -90,6 +90,8 @@
         UPDATE article
         SET reviews = COALESCE(reviews, 0) + 1
         WHERE id = #{id, jdbcType=BIGINT}
+        <!-- 公开阅读计数只对正常文章累加，避免非公开内容被匿名接口刷量/探测 -->
+          AND (`status` = '1' OR `status` IS NULL)
     </update>
 
     <delete id="delArticle" parameterType="java.lang.Long">

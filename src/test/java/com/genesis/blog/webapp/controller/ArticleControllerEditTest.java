@@ -5,6 +5,7 @@ import com.genesis.blog.service.ArticleService;
 import com.genesis.blog.webapp.auth.TokenAuthenticator;
 import com.genesis.blog.webapp.config.TranslateConfig;
 import com.genesis.blog.webapp.exception.GlobalExceptionHandler;
+import com.genesis.blog.webapp.exception.UnauthorizedException;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
@@ -18,6 +19,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.Date;
 
+import static org.junit.Assert.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -142,5 +144,45 @@ public class ArticleControllerEditTest {
 
         mockMvc.perform(get("/article/getById").param("id", "1"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    public void getByIdShouldReturnNormalArticleWithoutToken() {
+        Article normal = new Article();
+        normal.setId(1L);
+        normal.setStatus("1");
+        Mockito.when(articleService.getById(1L)).thenReturn(normal);
+
+        Assert.assertSame(normal, controller.getById(1L, null));
+    }
+
+    @Test
+    public void getByIdShouldRequireTokenForNonNormalArticle() {
+        Article deleted = new Article();
+        deleted.setId(1L);
+        deleted.setStatus("2");
+        Mockito.when(articleService.getById(1L)).thenReturn(deleted);
+
+        assertThrows(UnauthorizedException.class, () -> controller.getById(1L, null));
+    }
+
+    @Test
+    public void getByIdShouldReturnNonNormalArticleWithValidToken() {
+        Article deleted = new Article();
+        deleted.setId(1L);
+        deleted.setStatus("2");
+        Mockito.when(articleService.getById(1L)).thenReturn(deleted);
+
+        Assert.assertSame(deleted, controller.getById(1L, TOKEN));
+    }
+
+    @Test
+    public void delShouldRejectGetToAvoidPassiveDeletion() throws Exception {
+        mockMvc.perform(get("/article/del")
+                .header(TokenAuthenticator.HEADER, TOKEN)
+                .param("id", "1"))
+                .andExpect(status().isMethodNotAllowed());
+
+        Mockito.verify(articleService, Mockito.never()).del(Mockito.anyLong());
     }
 }

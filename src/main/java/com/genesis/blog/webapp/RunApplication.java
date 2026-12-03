@@ -26,12 +26,16 @@ public class RunApplication {
      * @param args args
      */
     public static void main(String[] args) {
+        if (args.length == 0 || !"start".equals(args[0])) {
+            logger.error("missing startup argument: expected 'start' as the first argument");
+            // 缺少参数时静默退出 0 会让启动脚本/容器误以为进程启动成功
+            System.exit(1);
+            return;
+        }
         try {
-            if (args.length > 0 && "start".equals(args[0])) {
-                logger.warn("starting...");
-                SpringApplication.run(RunApplication.class, args);
-                logger.warn("start successfully");
-            }
+            logger.warn("starting...");
+            SpringApplication.run(RunApplication.class, args);
+            logger.warn("start successfully");
         } catch (Throwable e) {
             logger.error(e.getMessage(), e);
             // 启动失败必须以非 0 退出，否则启动脚本/容器会把一个已死的进程当成启动成功
